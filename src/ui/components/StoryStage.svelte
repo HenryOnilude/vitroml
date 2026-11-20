@@ -60,6 +60,8 @@
     }
     return out;
   })();
+  // Size the sentence to the space it has: a short story gets big words.
+  $: scale = words.length <= 12 ? 'xl' : words.length <= 22 ? 'lg' : 'md';
   $: chipAttn = attn ? words.map((w) => w.idx.reduce((sum, i) => sum + (attn![i] ?? 0), 0)) : null;
 
   // ── attention of the chosen part at this position (read-only replay) ─
@@ -151,6 +153,7 @@
   let chipEls: HTMLElement[] = [];
   let arcs: { d: string; w: number; key: string }[] = [];
   let box = { w: 0, h: 0 };
+  let strokeScale = 1;
 
   $: tint = (i: number) => {
     if (!chipAttn || i === words.length - 1) return 0;
@@ -175,6 +178,8 @@
     // Words further up keep their tint and % label instead of a line
     // that would cut through the rows between.
     const rowH = lr.height;
+    const rowGap = wrap.querySelector('ol') ? parseFloat(getComputedStyle(wrap.querySelector('ol')!).rowGap) || 28 : 28;
+    strokeScale = Math.max(1, rowH / 30);
     const out: { d: string; w: number; key: string }[] = [];
     for (const i of topChips) {
       const w = chipAttn[i];
@@ -182,10 +187,10 @@
       if (!r) continue;
       const x2 = r.left - base.left + r.width / 2;
       const y2 = r.top - base.top;
-      const rowsUp = Math.round((y1 - y2) / (rowH + 28));
+      const rowsUp = Math.round((y1 - y2) / (rowH + rowGap));
       let d = '';
       if (rowsUp === 0) {
-        const top = y1 - (12 + Math.min(30, Math.abs(x1 - x2) * 0.1));
+        const top = y1 - (rowH * 0.45 + Math.min(rowH * 1.4, Math.abs(x1 - x2) * 0.16));
         d = `M ${x1} ${y1 - 2} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y2 - 2}`;
       } else if (rowsUp === 1) {
         const yb = r.bottom - base.top + 2;
@@ -248,7 +253,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_17rem] gap-4 lg:gap-6 items-stretch">
     <!-- The sentence, with the chosen part's look-back arcs drawn on it -->
     <figure class="min-w-0">
-      <figcaption class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11px] font-sans text-ink-secondary">
+      <figcaption class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] font-sans text-ink-secondary">
                 <span class="font-semibold text-ink">
           {mode === 'example' ? 'The AI wrote this story' : mode === 'empty' ? 'Your story start' : 'The story so far'}
         </span>
@@ -257,7 +262,7 @@
         {/if}
       </figcaption>
 
-      <div bind:this={wrap} class="relative mt-1 pt-9 pb-1">
+      <div bind:this={wrap} class={`stage-sentence scale-${scale} relative mt-1 pb-1`}>
         <svg
           class="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
           viewBox={`0 0 ${box.w || 1} ${box.h || 1}`}
@@ -270,14 +275,14 @@
               pathLength={switchedOff ? undefined : 100}
               fill="none"
               class={`stage-arc ${switchedOff ? 'is-off' : ''}`}
-              stroke-width={1.25 + a.w * 5}
+              stroke-width={(1.25 + a.w * 5) * strokeScale}
               stroke-linecap="round"
               opacity={switchedOff ? 0.45 : 0.35 + a.w * 0.65}
             />
           {/each}
         </svg>
 
-        <ol class="relative flex flex-wrap items-end gap-x-1 gap-y-7 list-none" aria-label="Story words">
+        <ol class="stage-words relative flex flex-wrap items-end list-none" aria-label="Story words">
           {#each words as w, i}
             {@const isLast = i === words.length - 1 && mode !== 'empty'}
             {@const t = tint(i)}
@@ -301,7 +306,7 @@
         </ol>
       </div>
 
-      <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-sans text-ink-secondary min-h-[1.25rem]">
+      <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-sans text-ink-secondary min-h-[1.25rem]">
         {#if mode === 'empty'}
           Press Play and the AI continues this story one word at a time.
         {:else if busy}
@@ -328,7 +333,7 @@
 
     <!-- The guess, then the experiment: switch the part off, watch the word -->
     <div class="min-w-0 flex flex-col gap-3 lg:border-l lg:border-hairline lg:pl-6">
-      <div class="flex items-baseline gap-2 text-[11px] font-sans">
+      <div class="flex items-baseline gap-2 text-[13px] font-sans">
                 <span class="font-semibold text-ink">Its next word</span>
       </div>
 
@@ -347,7 +352,7 @@
           {/if}
           <div class="w-full mt-2 space-y-1">
             <div class="stage-bar"><span style={`width:${Math.max(2, (switchedOff && afterP !== null ? afterP : beforeP) * 100)}%`} class={switchedOff && flipped ? 'is-new' : ''}></span></div>
-            <div class="text-[11px] font-sans text-ink-secondary">
+            <div class="text-[13px] font-sans text-ink-secondary">
               {#if switchedOff && flipped}
                 Now {quote(after ?? '')}{afterP !== null ? ` at ${pct(afterP)}` : ''}. Before: {quote(before)} at {pct(beforeP)}.
               {:else if switchedOff}
@@ -362,7 +367,7 @@
         {/if}
       </div>
 
-      <div class="flex items-baseline gap-2 text-[11px] font-sans">
+      <div class="flex items-baseline gap-2 text-[13px] font-sans">
                 <span class="font-semibold text-ink">Switch one part off</span>
       </div>
 
@@ -414,26 +419,31 @@
 </div>
 
 <style>
+  /* Sentence scale: everything is in em, so one font-size sizes the picture */
+  .stage-sentence { font-size: clamp(15px, 1.4vw, 19px); padding-top: 2.6em; }
+  .stage-sentence.scale-lg { font-size: clamp(16px, 1.9vw, 25px); }
+  .stage-sentence.scale-xl { font-size: clamp(18px, 2.6vw, 34px); padding-top: 3em; }
+  .stage-words { column-gap: 0.3em; row-gap: 2em; }
   .stage-pct {
     position: absolute;
     right: -2px;
-    top: calc(100% + 3px);
-    font: 700 9.5px/1 'JetBrains Mono', ui-monospace, monospace;
+    top: calc(100% + 0.25em);
+    font: 700 max(11px, 0.5em)/1 'JetBrains Mono', ui-monospace, monospace;
     color: #1d4ed8;
     pointer-events: none;
   }
   .stage-word {
     position: relative;
-    padding: 0.2rem 0.45rem;
+    padding: 0.18em 0.42em;
     border-radius: 4px;
-    font: 500 15px/1.35 'General Sans', system-ui, sans-serif;
+    font: 500 1em/1.35 'General Sans', system-ui, sans-serif;
     color: #111215;
     background: color-mix(in srgb, #2563eb calc(var(--look, 0) * 32%), #ffffff);
     border: 1px solid color-mix(in srgb, #2563eb calc(var(--look, 0) * 60%), #e4e4e0);
     transition: background-color 300ms, border-color 300ms, color 300ms;
   }
   .stage-word.is-start {
-    font: 600 10px/1.9 'JetBrains Mono', ui-monospace, monospace;
+    font: 600 0.62em/2.2 'JetBrains Mono', ui-monospace, monospace;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: #5f6370;
@@ -472,14 +482,14 @@
   }
   .stage-swatch {
     display: inline-block;
-    width: 1.1rem;
+    width: 1.6rem;
     height: 0;
-    border-top: 2.5px solid #2563eb;
+    border-top: 3px solid #2563eb;
     border-radius: 2px;
     flex-shrink: 0;
   }
   .stage-swatch.is-off {
-    border-top: 2.5px dashed #b91c1c;
+    border-top: 3px dashed #b91c1c;
   }
   .stage-guess {
     display: flex;
@@ -498,12 +508,12 @@
     border-color: #fca5a5;
   }
   .stage-word-big {
-    font: 800 2.4rem/1 'Fraunces', Georgia, serif;
+    font: 800 3.1rem/1 'Fraunces', Georgia, serif;
     letter-spacing: -0.02em;
     color: #111215;
   }
   .stage-word-big.is-struck {
-    font-size: 1.5rem;
+    font-size: 1.9rem;
     color: #767a85;
     text-decoration: line-through;
     text-decoration-thickness: 2px;
