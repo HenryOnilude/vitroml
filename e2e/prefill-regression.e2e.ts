@@ -66,9 +66,10 @@ async function playToEnd(page: Page) {
 }
 
 test.describe('prefill regression: the prompt actually enters the model', () => {
-  test('default prompt: fed sequence is BOS + prompt + argmax, run ends at pos 20', async ({ page }) => {
+  test('once-upon preset: fed sequence is BOS + prompt + argmax, run ends at pos 20', async ({ page }) => {
     const exp = EXPECTED['Once upon a time'];
     await page.goto('/');
+    await page.getByRole('button', { name: /Once upon/ }).click();
     await playToEnd(page);
 
     const footer = await page.locator('footer').textContent();
