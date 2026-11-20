@@ -514,7 +514,7 @@
   }
   .stage-word-big.is-struck {
     font-size: 1.9rem;
-    color: #767a85;
+    color: #5f6370;
     text-decoration: line-through;
     text-decoration-thickness: 2px;
   }

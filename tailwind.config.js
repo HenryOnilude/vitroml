@@ -37,7 +37,7 @@ export default {
           DEFAULT: '#111215',
           secondary: '#4b4e56',
           tertiary: '#5f6370',
-          muted: '#767a85',
+          muted: '#5f6370',     // 4.7:1 or better on every surface it sits on (WCAG 1.4.3)
           faint: '#a6abb8',
         },
         accent: {

@@ -269,14 +269,14 @@
           <span class="text-ink">
             With <strong class="font-mono">L{selectedLayer}:H{selectedHead}</strong> off,
             {#if comparisonResult.predictionFlipped}
-              the word changes from <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="opacity-40">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
-              to <strong class="font-mono" title={afterPrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if afterPrefix}<span class="opacity-40">{afterPrefix}</span>{/if}{comparisonResult.ablatedTop.tokenPiece.trim()}"</strong>.
+              the word changes from <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
+              to <strong class="font-mono" title={afterPrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if afterPrefix}<span class="text-ink-muted">{afterPrefix}</span>{/if}{comparisonResult.ablatedTop.tokenPiece.trim()}"</strong>.
             {:else if marginDrop > 0.05}
-              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="opacity-40">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
+              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
               — the word stays the same, but its lead over the next word shrinks
               ({comparisonResult.baselineMargin.toFixed(1)} → {comparisonResult.ablatedMargin.toFixed(1)}).
             {:else}
-              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="opacity-40">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
+              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
               {#if scoreDrop > 0.05}
                 The top word's score falls by {scoreDrop.toFixed(1)}, but its lead over the next word does not shrink
               {:else if scoreDrop < -0.05}
@@ -310,7 +310,7 @@
           {#each comparisonResult.top3Pairs as pair}
             <div class="space-y-0.5">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="font-sans font-bold text-ink" title={piecePrefix(pair.tokenPiece, comparisonResult.testedPiece) ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}<span class="opacity-40">{piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}</span>{/if}{pair.tokenPiece.trim()}"</span>
+                <span class="font-sans font-bold text-ink" title={piecePrefix(pair.tokenPiece, comparisonResult.testedPiece) ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}<span class="text-ink-muted">{piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}</span>{/if}{pair.tokenPiece.trim()}"</span>
                 <span class="font-mono text-[10px] text-ink-muted">{fmtPct(pair.baselineProb, pair.ablatedProb - pair.baselineProb)} → {fmtPct(pair.ablatedProb, pair.ablatedProb - pair.baselineProb)}</span>
               </div>
               <div class="h-1.5 bg-canvas-elevated rounded-full overflow-hidden">

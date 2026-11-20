@@ -145,7 +145,7 @@
   id="panel-controls"
   class={`bg-white border rounded shadow-subtle transition-all duration-300 ${
     highlighted ? 'border-amber-500 ring-2 ring-amber-400/70' : 'border-hairline'
-  } ${focusMode === 'attention' ? 'ring-2 ring-amber-400/50' : ''} ${focusMode === 'memory' || focusMode === 'prediction' ? 'opacity-70' : ''}`}
+  } ${focusMode === 'attention' ? 'ring-2 ring-amber-400/50' : ''}`}
 >
   <div class="p-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
   <!-- Left: Sleek Prompt Input & Presets -->
@@ -161,7 +161,7 @@
         bind:value={promptText}
         placeholder="Type a prompt for the model to continue..."
         aria-invalid={promptError !== null}
-        class="w-full bg-transparent text-xs text-ink placeholder:text-slate-400 font-sans font-medium outline-none"
+        class="w-full bg-transparent text-xs text-ink placeholder:text-ink-muted font-sans font-medium outline-none"
       />
     </div>
 
@@ -357,7 +357,7 @@
           bind:this={chipEls[pos]}
           class={`inline-flex items-center px-2 py-0.5 rounded text-xs transition-all shrink-0 border animate-token-pop ${
             isActive
-              ? 'bg-amber-600 text-white font-bold border-amber-700 shadow-sm'
+              ? 'bg-amber-800 text-white font-bold border-amber-900 shadow-sm'
               : 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
           }`}
           title={`Position #${pos} · written by the model (ID ${item.id})${attnW >= 0.08 ? ` · received ${(attnW * 100).toFixed(0)}% attention` : ''}`}

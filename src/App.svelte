@@ -802,7 +802,7 @@
               id="panel-act2-teaser"
               on:click={openAct2}
               class={`w-full flex items-center justify-between gap-4 text-left bg-white border rounded px-4 py-3.5 shadow-subtle transition-all duration-300 hover:border-amber-400 hover:shadow-md group ${
-                act2Hint ? 'ring-2 ring-amber-400/70 border-amber-400 animate-pulse' : 'border-hairline'
+                act2Hint ? 'ring-4 ring-amber-400/70 border-amber-500' : 'border-hairline'
               }`}
             >
               <span class="min-w-0">
