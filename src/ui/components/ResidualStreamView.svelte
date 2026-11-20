@@ -48,13 +48,13 @@
   const ghostV = (i: number) =>
     Math.sin(i * 0.31) * Math.cos(i * 0.117) + Math.sin(i * 1.71) * 0.3;
 
-  // Crameri `vik` diverging ramp: navy (negative) → ash (zero) → rust-ochre (positive)
+  // Neutral magnitude ramp: the bar's direction already shows its sign, so
+  // colour only shows size (light = small, ink = large). Keeps blue, green,
+  // orange and vermilion free for their page-wide meanings.
   const VIK_STOPS: [number, [number, number, number]][] = [
-    [-1.0, [0x00, 0x12, 0x61]],
-    [-0.5, [0x30, 0x7d, 0xa6]],
-    [0.0,  [0xec, 0xe5, 0xe0]],
-    [0.5,  [0xc3, 0x72, 0x43]],
-    [1.0,  [0x59, 0x00, 0x08]],
+    [-1.0, [0x11, 0x12, 0x15]],
+    [0.0,  [0xc9, 0xcb, 0xd0]],
+    [1.0,  [0x11, 0x12, 0x15]],
   ];
 
   function vikColor(t: number): string {
@@ -68,7 +68,7 @@
         return `rgb(${c[0]},${c[1]},${c[2]})`;
       }
     }
-    return 'rgb(89,0,8)';
+    return 'rgb(17,18,21)';
   }
 
   let bars: BarData[] = [];
@@ -257,7 +257,7 @@
     a.kind === 'head' ? `L${a.layer}:H${a.head}` : a.kind === 'ffn' ? 'the FFN' : 'norm rescale';
 </script>
 
-<div class={`bg-white border rounded p-3 shadow-subtle flex flex-col justify-between transition-all duration-300 ${focusMode === 'attention' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'ring-2 ring-amber-400/60' : ''}`}>
+<div class={`bg-white border rounded p-3 shadow-subtle flex flex-col justify-between transition-all duration-300 ${focusMode === 'attention' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'ring-2 ring-guess-line/60' : ''}`}>
   <!-- Header & Metric Badges with High-Contrast Typography -->
   <div class="flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
     <div class="flex flex-wrap items-center gap-2 min-w-0">
@@ -274,7 +274,7 @@
         <span class="text-ink-secondary font-sans font-semibold text-xs"><span class="font-semibold">Working Vector</span> · 288 Numbers</span>
       {/if}
       {#if stepState}
-        <span class="text-amber-950 font-bold bg-amber-100/80 border border-amber-300 px-2.5 py-0.5 rounded text-[10px]">
+        <span class={`font-bold border px-2.5 py-0.5 rounded text-[10px] ${stepState.phase === 'post-attention' ? 'bg-look-tint border-look text-look-text' : 'bg-memory-tint border-memory text-memory-text'}`}>
           L{stepState.layer} · {stepState.phase === 'post-attention' ? 'Attention' : 'Memory'}
         </span>
       {/if}
@@ -358,7 +358,7 @@
             y={0}
             width={xWidth}
             height={CHART_HEIGHT}
-            fill="#b91c1c"
+            fill="#D55E00"
             opacity="0.08"
           />
           <line
@@ -366,7 +366,7 @@
             y1={1}
             x2={xStart + xWidth}
             y2={1}
-            stroke="#b91c1c"
+            stroke="#D55E00"
             stroke-width="2"
           />
         {:else if hIdx % 2 === 1}
@@ -430,7 +430,7 @@
         {/each}
       {/if}
 
-      <!-- Bars: Precision Deep Blue (#2563eb) positive, Precision Rose (#e11d48) negative -->
+      <!-- Bars: neutral ink ramp, sign shown by direction -->
       {#each bars as bar}
         {@const barWidth = CHART_WIDTH / bars.length}
         {@const isHeadFocused = highlightedHead !== null && bar.headIndex === highlightedHead}
@@ -486,7 +486,7 @@
             highlightedHead === hIdx
               ? 'text-ink font-black'
               : severedHead === hIdx
-              ? 'text-accent-rust font-extrabold'
+              ? 'text-off-text font-extrabold'
               : ''
           }`}
           title={`Head ${hIdx}'s slice of the vector: channels ${hIdx * 48} to ${hIdx * 48 + 47}${severedHead === hIdx ? ' · currently turned off in Act 2' : ''}`}
@@ -507,14 +507,9 @@
       </div>
 
       <div class="flex items-center gap-3 text-slate-800 font-bold">
-        <span class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded shadow-sm" style="background: #c37243"></span>
-          <span>above 0</span>
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded shadow-sm" style="background: #307da6"></span>
-          <span>below 0</span>
-        </span>
+        <span>↑ above 0</span>
+        <span>↓ below 0</span>
+        <span class="font-medium text-ink-secondary">darker = bigger</span>
       </div>
     </div>
 
@@ -541,13 +536,13 @@
                   dispatch('selectHead', { layer: layerNum, head: mappedHead });
                 }
               }}
-              class="flex flex-col items-center px-2 py-1 rounded border transition-all duration-200 {isLatest ? 'border-amber-500 bg-amber-50/80 shadow-sm ring-1 ring-amber-400' : 'border-slate-200 bg-slate-50'} {mappedHead !== null ? 'cursor-pointer hover:border-amber-400 hover:shadow-xs active:scale-95' : ''}"
+              class="flex flex-col items-center px-2 py-1 rounded border transition-all duration-200 {isLatest ? 'border-guess-line bg-guess-tint shadow-sm ring-1 ring-guess-line/40' : 'border-slate-200 bg-slate-50'} {mappedHead !== null ? 'cursor-pointer hover:border-ink hover:shadow-xs active:scale-95' : ''}"
               title={mappedHead !== null ? `Click to inspect L${layerNum}:H${mappedHead} attention rays · Top guess: "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)` : `${entry.label}: top guess "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}% confidence)`}
             >
-              <span class="text-[8px] font-bold uppercase tracking-wider {isLatest ? 'text-amber-900 font-extrabold' : 'text-slate-500'}">{displayLabel}</span>
+              <span class="text-[8px] font-bold uppercase tracking-wider {isLatest ? 'text-guess-text font-extrabold' : 'text-ink-muted'}">{displayLabel}</span>
               <span class="text-xs font-bold font-sans whitespace-nowrap text-ink">{top?.tokenPiece ? `"${top.tokenPiece.trim()}"` : '·'}</span>
               {#if pct !== null}
-                <span class="text-[9px] font-mono font-semibold {isLatest ? 'text-amber-800 font-bold' : 'text-slate-500'}">{pct}%</span>
+                <span class="text-[9px] font-mono font-semibold {isLatest ? 'text-guess-text font-bold' : 'text-ink-muted'}">{pct}%</span>
               {/if}
             </div>
             {#if !isLatest}
@@ -568,8 +563,8 @@
           >
             <rect x="2" y="4" width="6" height="14" rx="1.5" fill="#334155" />
             {#each [2, 5.5, 9, 12.5, 16, 19.5] as y, i}
-              <line x1="10" y1="11" x2="42" y2={y} stroke={i === 0 ? '#d97706' : '#cbd5e1'} stroke-width="1" />
-              <rect x="43" y={y - 1} width={i === 0 ? 11 : 5} height="2" rx="1" fill={i === 0 ? '#d97706' : '#cbd5e1'} />
+              <line x1="10" y1="11" x2="42" y2={y} stroke={i === 0 ? '#ac7700' : '#cbd5e1'} stroke-width="1" />
+              <rect x="43" y={y - 1} width={i === 0 ? 11 : 5} height="2" rx="1" fill={i === 0 ? '#ac7700' : '#cbd5e1'} />
             {/each}
             <text x="44" y="21.5" font-size="5" font-family="monospace" fill="#94a3b8">32k</text>
           </svg>
@@ -580,7 +575,7 @@
               <span class="text-slate-900 font-bold font-sans">{pred.tokenPiece}</span>
               <span class="text-slate-700 font-mono text-[10px] font-bold">{pred.logit.toFixed(1)}</span>
               {#if delta !== null}
-                <span class="text-[9px] font-bold {delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
+                <span class="text-[9px] font-bold text-ink">
                   {delta >= 0 ? '▲' : '▼'}{Math.abs(delta).toFixed(1)}
                 </span>
               {/if}
@@ -602,7 +597,7 @@
             {#if why.leader.kind === 'head'}<button
                 type="button"
                 on:click={() => dispatch('selectHead', { layer: why.leader.layer, head: why.leader.head })}
-                class="font-mono font-bold text-accent-bronze underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
+                class="font-mono font-bold text-ink underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
                 title="Select this head in the Circuit Map"
               >L{why.leader.layer}:H{why.leader.head}</button>{:else}<strong class="font-mono">{attrLabel(why.leader)}</strong>{/if}
             ({why.leader.effect >= 0 ? '+' : ''}{why.leader.effect.toFixed(1)}).
@@ -612,7 +607,7 @@
             {#if why.against.kind === 'head'}<button
                 type="button"
                 on:click={() => dispatch('selectHead', { layer: why.against.layer, head: why.against.head })}
-                class="font-mono font-bold text-accent-bronze underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
+                class="font-mono font-bold text-ink underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
                 title="Select this head in the Circuit Map"
               >L{why.against.layer}:H{why.against.head}</button>{:else}<strong class="font-mono">{attrLabel(why.against)}</strong>{/if}
             ({why.against.effect.toFixed(1)}).

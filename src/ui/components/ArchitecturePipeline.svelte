@@ -47,15 +47,15 @@
     <!-- Active State & Tensor Shape Badge -->
     <div class="flex flex-wrap items-center gap-2 min-w-0">
       {#if state?.currentStep}
-        <span class="text-amber-950 font-bold bg-amber-100/80 border border-amber-300 px-2.5 py-0.5 rounded text-[11px] shadow-sm flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse"></span>
+        <span class={`font-bold border px-2.5 py-0.5 rounded text-[11px] shadow-sm flex items-center gap-1.5 ${state.currentStep.phase === 'post-attention' ? 'bg-look-tint border-look text-look-text' : 'bg-memory-tint border-memory text-memory-text'}`}>
+          <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
           <span>Layer {state.currentStep.layer}</span>
-          <span class="text-amber-400">/</span>
+          <span>/</span>
           <span class="uppercase tracking-wider">{state.currentStep.phase === 'post-attention' ? 'Attention · 6 heads' : 'Memory · pattern recall'}</span>
         </span>
       {:else if isCompleted}
-        <span class="text-amber-950 font-bold bg-amber-100/80 border border-amber-300 px-2.5 py-0.5 rounded text-[11px] flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+        <span class="text-guess-text font-bold bg-guess-tint border border-guess-line px-2.5 py-0.5 rounded text-[11px] flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-guess"></span>
           <span>Done · next-word scores ready</span>
         </span>
       {:else}
@@ -90,10 +90,10 @@
       style={`left: calc(1.5rem + (100% - 3rem) * ${packetFrac})`}
     >
       <span class={`relative block w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
-        isCompleted ? 'bg-amber-600' : isIdle ? 'bg-amber-500 animate-packet-idle' : 'bg-amber-500'
-      } shadow-[0_0_8px_2px_rgba(217,119,6,0.45)]`}>
+        isCompleted ? 'bg-ink' : isIdle ? 'bg-ink animate-packet-idle' : 'bg-ink'
+      } shadow-[0_0_8px_2px_rgba(17,18,21,0.3)]`}>
         {#if isRunning}
-          <span class="absolute inset-0 rounded-full bg-amber-400 animate-ping opacity-70"></span>
+          <span class="absolute inset-0 rounded-full bg-ink/40 animate-ping"></span>
         {/if}
       </span>
     </div>
@@ -133,7 +133,7 @@
         title={`Layer ${layer}: attention (which tokens to look at) then FFN (memory lookup)`}
         class={`relative z-10 flex items-center gap-1 p-1 rounded border transition-all duration-150 shrink-0 ${
         isLayerActive
-          ? 'bg-amber-100/80 border-amber-500 ring-2 ring-amber-200 shadow-sm'
+          ? 'bg-white border-ink ring-2 ring-ink/15 shadow-sm'
           : isPast
           ? 'bg-white border-slate-400 text-ink shadow-subtle'
           : 'bg-white border-slate-300 text-ink-secondary'
@@ -145,7 +145,7 @@
           title="Attention: heads decide which earlier tokens to look at"
           class={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all duration-150 ${
           attnActive
-            ? 'bg-amber-600 text-white shadow-sm'
+            ? 'bg-look text-white shadow-sm'
             : isPast
             ? 'bg-slate-200 text-slate-900 font-bold'
             : 'bg-canvas-elevated text-ink-secondary'
@@ -158,7 +158,7 @@
           title="Memory (FFN): the model's memory lookup. It mixes in learned story patterns"
           class={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all duration-150 ${
           ffnActive
-            ? 'bg-amber-600 text-white shadow-sm'
+            ? 'bg-memory-text text-white shadow-sm'
             : isPast
             ? 'bg-slate-200 text-slate-900 font-bold'
             : 'bg-canvas-elevated text-ink-secondary'
@@ -185,10 +185,10 @@
       title="Scores: every vocabulary token gets a score. The highest is the model's guess for the next word"
       class={`relative z-10 flex flex-col items-center gap-1 px-3 py-1 rounded border text-xs font-mono transition-all duration-150 shrink-0 ${
       isCompleted
-        ? 'bg-amber-600 text-white font-bold border-amber-700 shadow-sm'
+        ? 'bg-guess text-ink font-bold border-guess-line shadow-sm'
         : 'bg-white border-slate-300 text-ink shadow-subtle font-semibold'
     }`}>
-      <span class={`text-[10px] font-bold uppercase tracking-wider ${isCompleted ? 'text-amber-100' : 'text-ink-tertiary'}`}>Scores</span>
+      <span class={`text-[10px] font-bold uppercase tracking-wider ${isCompleted ? 'text-ink' : 'text-ink-tertiary'}`}>Scores</span>
       <span class="text-xs">32k words</span>
     </div>
   </div>
@@ -208,7 +208,7 @@
       <rect x="4" y="14" width="372" height="18" rx="9" fill="#cbd5e1" />
       <rect x="4" y="14" width="372" height="18" rx="9" fill="none" stroke="#94a3b8" stroke-width="1" />
       {#if attnOn || ffnOn}
-        <circle cy="23" r="3" fill="#d97706" class="stream-pulse" />
+        <circle cy="23" r="3" fill="#111215" class="stream-pulse" />
       {/if}
       <text x="18" y="26.5" font-size="9" font-family="monospace" font-weight="700" fill="#1e293b">WORKING MEMORY →</text>
 
@@ -216,34 +216,34 @@
       <path
         d="M110 32 L110 44 Q110 49 115 49 L151 49 Q156 49 156 44 L156 32"
         fill="none"
-        stroke={attnOn ? '#d97706' : '#94a3b8'}
+        stroke={attnOn ? '#0072B2' : '#94a3b8'}
         stroke-width={attnOn ? 2.6 : 1.6}
       />
       <!-- read arrow (down) -->
-      <polygon points="106,39 114,39 110,46" fill={attnOn ? '#d97706' : '#94a3b8'} />
+      <polygon points="106,39 114,39 110,46" fill={attnOn ? '#0072B2' : '#94a3b8'} />
       <!-- write-back arrow (up, into the stream) -->
-      <polygon points="152,40 160,40 156,31" fill={attnOn ? '#d97706' : '#94a3b8'} />
-      <text x="133" y="62" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={attnOn ? '#92400e' : '#475569'}>
+      <polygon points="152,40 160,40 156,31" fill={attnOn ? '#0072B2' : '#94a3b8'} />
+      <text x="133" y="62" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={attnOn ? '#005b8e' : '#475569'}>
         looks back, adds its answer
       </text>
       {#if attnOn}
-        <circle cx="133" cy="49" r="2.6" fill="#d97706" />
+        <circle cx="133" cy="49" r="2.6" fill="#0072B2" />
       {/if}
 
       <!-- memory read/write loop -->
       <path
         d="M246 32 L246 44 Q246 49 251 49 L287 49 Q292 49 292 44 L292 32"
         fill="none"
-        stroke={ffnOn ? '#d97706' : '#94a3b8'}
+        stroke={ffnOn ? '#009E73' : '#94a3b8'}
         stroke-width={ffnOn ? 2.6 : 1.6}
       />
-      <polygon points="242,39 250,39 246,46" fill={ffnOn ? '#d97706' : '#94a3b8'} />
-      <polygon points="288,40 296,40 292,31" fill={ffnOn ? '#d97706' : '#94a3b8'} />
-      <text x="269" y="62" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={ffnOn ? '#92400e' : '#475569'}>
+      <polygon points="242,39 250,39 246,46" fill={ffnOn ? '#009E73' : '#94a3b8'} />
+      <polygon points="288,40 296,40 292,31" fill={ffnOn ? '#009E73' : '#94a3b8'} />
+      <text x="269" y="62" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={ffnOn ? '#007656' : '#475569'}>
         recalls patterns, adds them
       </text>
       {#if ffnOn}
-        <circle cx="269" cy="49" r="2.6" fill="#d97706" />
+        <circle cx="269" cy="49" r="2.6" fill="#009E73" />
       {/if}
     </svg>
   </div>

@@ -337,7 +337,7 @@
         {#if mode === 'empty'}
           Press Play and the AI continues this story one word at a time.
         {:else if busy}
-          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+          <span class="w-2 h-2 rounded-full bg-ink animate-pulse shrink-0"></span>
           The AI is writing. When it stops, you can switch one of its parts off.
         {:else if !head}
           <span class="w-2 h-2 rounded-full bg-slate-400 animate-pulse shrink-0"></span>
@@ -456,7 +456,7 @@
     right: -2px;
     top: calc(100% + 0.25em);
     font: 700 max(11px, 0.5em)/1 'JetBrains Mono', ui-monospace, monospace;
-    color: #1d4ed8;
+    color: #005b8e;
     pointer-events: none;
   }
   .stage-word {
@@ -465,8 +465,8 @@
     border-radius: 4px;
     font: 500 1em/1.35 'General Sans', system-ui, sans-serif;
     color: #111215;
-    background: color-mix(in srgb, #2563eb calc(var(--look, 0) * 32%), #ffffff);
-    border: 1px solid color-mix(in srgb, #2563eb calc(var(--look, 0) * 60%), #e4e4e0);
+    background: color-mix(in srgb, #0072B2 calc(var(--look, 0) * 30%), #ffffff);
+    border: 1px solid color-mix(in srgb, #0072B2 calc(var(--look, 0) * 70%), #e4e4e0);
     transition: background-color 300ms, border-color 300ms, color 300ms;
   }
   .stage-word.is-start {
@@ -482,24 +482,24 @@
   }
   .stage-word.is-current-off {
     background: #fff;
-    color: #b91c1c;
-    border-color: #b91c1c;
+    color: #aa4b00;
+    border-color: #D55E00;
   }
   .stage-word.is-next {
-    background: #fff7ed;
-    border: 1.5px dashed #d97706;
-    color: #92400e;
+    background: #fdf3dc;
+    border: 1.5px dashed #ac7700;
+    color: #8a5f00;
     font-weight: 700;
   }
   .stage-arc {
-    stroke: #2563eb;
+    stroke: #0072B2;
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
     animation: stage-draw 700ms ease-out forwards;
     transition: stroke 300ms, opacity 300ms;
   }
   .stage-arc.is-off {
-    stroke: #b91c1c;
+    stroke: #D55E00;
     stroke-dasharray: 4 5;
     stroke-dashoffset: 0;
     animation: none;
@@ -511,12 +511,12 @@
     display: inline-block;
     width: 1.6rem;
     height: 0;
-    border-top: 3px solid #2563eb;
+    border-top: 3px solid #0072B2;
     border-radius: 2px;
     flex-shrink: 0;
   }
   .stage-swatch.is-off {
-    border-top: 3px dashed #b91c1c;
+    border-top: 3px dashed #D55E00;
   }
   .stage-guess {
     display: flex;
@@ -525,14 +525,14 @@
     gap: 0.5rem;
     padding: 0.75rem 0.9rem;
     border-radius: 6px;
-    background: #fff7ed;
-    border: 1px solid #fcd9a8;
+    background: #fdf3dc;
+    border: 1px solid #ecc977;
     min-height: 6.5rem;
     transition: background-color 300ms, border-color 300ms;
   }
   .stage-guess.is-flipped {
-    background: #fef2f2;
-    border-color: #fca5a5;
+    background: #fbeee6;
+    border-color: #eba477;
   }
   .stage-word-big {
     font: 800 3.1rem/1 'Fraunces', Georgia, serif;
@@ -546,7 +546,7 @@
     text-decoration-thickness: 2px;
   }
   .stage-word-big.is-new {
-    color: #b91c1c;
+    color: #aa4b00;
   }
   .stage-bar {
     height: 6px;
@@ -558,11 +558,11 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: #d97706;
+    background: #ac7700;
     transition: width 400ms ease;
   }
   .stage-bar > span.is-new {
-    background: #b91c1c;
+    background: #D55E00;
   }
   .stage-toggle {
     display: flex;
@@ -581,14 +581,14 @@
     cursor: pointer;
   }
   .stage-toggle:hover:not(:disabled):not(.is-on) {
-    background: #fef2f2;
+    background: #fbeee6;
   }
   .stage-toggle.is-on:hover:not(:disabled) {
-    background: #991b1b;
+    background: #954100;
   }
   .stage-toggle:focus-visible,
   .stage-cta:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #111215;
     outline-offset: 2px;
   }
   .stage-toggle:active:not(:disabled) {
@@ -600,8 +600,8 @@
     cursor: wait;
   }
   .stage-toggle.is-on {
-    background: #b91c1c;
-    border-color: #7f1d1d;
+    background: #aa4b00;
+    border-color: #7f3800;
     color: #fff;
     box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
     transform: translateY(2px);
@@ -650,7 +650,7 @@
     color: #fff;
   }
   .stage-exp:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #111215;
     outline-offset: 2px;
   }
   .stage-cta {

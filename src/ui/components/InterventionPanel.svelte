@@ -166,7 +166,7 @@
   <div
     id="panel-experiment-result"
     class={`bg-white border rounded p-3.5 shadow-subtle transition-all duration-300 ${
-      highlightedTarget === 'result' ? 'border-amber-500 ring-2 ring-amber-400/70' : 'border-hairline'
+      highlightedTarget === 'result' ? 'border-ink ring-2 ring-ink/25' : 'border-hairline'
     }`}
   >
     <!-- Header with High-Contrast Typography -->
@@ -229,7 +229,7 @@
               width="20"
               height="20"
               rx="3"
-              fill={i === comparisonResult.targetHead ? '#b91c1c' : '#334155'}
+              fill={i === comparisonResult.targetHead ? '#aa4b00' : '#334155'}
               opacity={i === comparisonResult.targetHead ? 0.95 : 0.55}
             />
             <text x={14 + i * 24} y="22" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="white">H{i}</text>
@@ -254,18 +254,18 @@
           <polygon points="262,15 262,21 269,18" fill="#94a3b8" />
 
           <!-- after chip -->
-          <rect x="270" y="6" width="66" height="26" rx="4" fill={comparisonResult.predictionFlipped ? '#fff7ed' : 'white'} stroke={comparisonResult.predictionFlipped ? '#c2410c' : '#94a3b8'} />
-          <text x="303" y="17" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={comparisonResult.predictionFlipped ? '#9a3412' : '#1e293b'}>"{#if afterPrefix}<tspan fill-opacity="0.4">{afterPrefix}</tspan>{/if}{afterPiece}"</text>
+          <rect x="270" y="6" width="66" height="26" rx="4" fill={comparisonResult.predictionFlipped ? '#fbeee6' : 'white'} stroke={comparisonResult.predictionFlipped ? '#D55E00' : '#94a3b8'} />
+          <text x="303" y="17" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={comparisonResult.predictionFlipped ? '#aa4b00' : '#1e293b'}>"{#if afterPrefix}<tspan fill-opacity="0.4">{afterPrefix}</tspan>{/if}{afterPiece}"</text>
           <text x="303" y="27" text-anchor="middle" font-size="7" font-family="monospace" fill="#64748b">{fmtPct(comparisonResult.ablatedTopProb, comparisonResult.ablatedTopProb - comparisonResult.baselineTopProb)} after</text>
         </svg>
 
         <!-- Plain-English verdict -->
         <div class={`rounded p-2 text-xs font-sans border ${
           comparisonResult.predictionFlipped
-            ? 'bg-orange-50 border-accent-rust shadow-sm'
+            ? 'bg-orange-50 border-off shadow-sm'
             : 'bg-canvas-elevated border-hairline'
         }`}>
-          <span class={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle ${comparisonResult.predictionFlipped ? 'bg-accent-rust' : 'bg-slate-300'}`}></span>
+          <span class={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle ${comparisonResult.predictionFlipped ? 'bg-off-text' : 'bg-slate-300'}`}></span>
           <span class="text-ink">
             With <strong class="font-mono">L{selectedLayer}:H{selectedHead}</strong> off,
             {#if comparisonResult.predictionFlipped}
@@ -292,8 +292,8 @@
           <span
             class="ml-1.5 inline-block align-middle px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border"
             class:bg-orange-50={comparisonResult.top1LogitDrop > 0}
-            class:border-accent-rust={comparisonResult.top1LogitDrop > 0}
-            class:text-accent-rust={comparisonResult.top1LogitDrop > 0}
+            class:border-off={comparisonResult.top1LogitDrop > 0}
+            class:text-off-text={comparisonResult.top1LogitDrop > 0}
             class:bg-canvas-elevated={comparisonResult.top1LogitDrop <= 0}
             class:border-hairline={comparisonResult.top1LogitDrop <= 0}
             class:text-ink-secondary={comparisonResult.top1LogitDrop <= 0}
@@ -305,7 +305,7 @@
         <div class="space-y-1.5">
           <div class="flex items-center gap-3 text-[9px] font-mono font-bold uppercase tracking-wider text-ink-muted">
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[1px] bg-slate-400"></span>before</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[1px] bg-amber-600"></span>after</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[1px] bg-off"></span>after</span>
           </div>
           {#each comparisonResult.top3Pairs as pair}
             <div class="space-y-0.5">
@@ -317,7 +317,7 @@
                 <div class="h-full bg-slate-400 rounded-full" style={`width: ${(pair.baselineProb / maxProb) * 100}%`}></div>
               </div>
               <div class="h-1.5 bg-canvas-elevated rounded-full overflow-hidden">
-                <div class="h-full bg-amber-600 rounded-full" style={`width: ${(pair.ablatedProb / maxProb) * 100}%`}></div>
+                <div class="h-full bg-off rounded-full" style={`width: ${(pair.ablatedProb / maxProb) * 100}%`}></div>
               </div>
             </div>
           {/each}
@@ -332,7 +332,7 @@
               title="Change to the top word's pre-softmax score when this head is off"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Top-word Δ</div>
-              <div class="text-base font-bold text-accent-rust mt-0.5">
+              <div class="text-base font-bold text-off-text mt-0.5">
                 {(comparisonResult.ablatedTopTokenLogit - comparisonResult.baselineTopLogit).toFixed(2)}
               </div>
             </div>
@@ -362,7 +362,7 @@
               title="Largest change to any single token's score"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Largest Shift</div>
-              <div class="text-base font-bold text-accent-rust mt-0.5">
+              <div class="text-base font-bold text-off-text mt-0.5">
                 {comparisonResult.maxAbsDiff.toFixed(2)}
               </div>
             </div>

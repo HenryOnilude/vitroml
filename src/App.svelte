@@ -854,12 +854,12 @@
               type="button"
               id="panel-act2-teaser"
               on:click={openAct2}
-              class={`w-full flex items-center justify-between gap-4 text-left bg-white border rounded px-4 py-3.5 shadow-subtle transition-all duration-300 hover:border-amber-400 hover:shadow-md group ${
-                act2Hint ? 'ring-4 ring-amber-400/70 border-amber-500' : 'border-hairline'
+              class={`w-full flex items-center justify-between gap-4 text-left bg-white border rounded px-4 py-3.5 shadow-subtle transition-all duration-300 hover:border-ink hover:shadow-md group ${
+                act2Hint ? 'ring-4 ring-ink/20 border-ink' : 'border-hairline'
               }`}
             >
               <span class="min-w-0">
-                <span class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-accent-bronze">Act 2</span>
+                <span class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-ink-secondary">Act 2</span>
                 <span class="block text-sm font-bold text-ink font-serif mt-0.5">Now try breaking it</span>
                 <span class="block text-[11px] text-ink-secondary font-sans mt-0.5">
                   {#if act2Hint}
@@ -869,18 +869,18 @@
                   {/if}
                 </span>
               </span>
-              <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold font-mono text-accent-bronze group-hover:text-amber-800 border border-amber-300 group-hover:border-amber-500 rounded px-3 py-2 transition-colors">
+              <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold font-mono text-ink border border-ink group-hover:bg-ink group-hover:text-white rounded px-3 py-2 transition-colors">
                 Open →
               </span>
             </button>
           {:else}
             {#if showTryAnother}
-              <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded px-2 py-1">
-                <span class="text-[10px] font-sans font-medium text-amber-900">Now try another square.</span>
+              <div class="flex items-center justify-between gap-2 bg-white border border-ink rounded px-2 py-1">
+                <span class="text-[10px] font-sans font-medium text-ink">Now try another square.</span>
                 <button
                   type="button"
                   on:click={() => (showTryAnother = false)}
-                  class="text-amber-700 hover:text-amber-950 text-[10px] font-mono font-bold px-1"
+                  class="text-ink-secondary hover:text-ink text-[10px] font-mono font-bold px-1"
                   aria-label="Dismiss hint"
                 >✕</button>
               </div>
@@ -976,7 +976,7 @@
             <div>
               <h3 class="font-bold text-ink mb-0.5">Credits</h3>
               <p>
-                Built by Henry Onilude. Code: <a href="https://github.com/HenryOnilude/vitroml" class="text-accent-bronze hover:text-amber-800 underline underline-offset-2" target="_blank" rel="noopener">https://github.com/HenryOnilude/vitroml</a>
+                Built by Henry Onilude. Code: <a href="https://github.com/HenryOnilude/vitroml" class="text-ink hover:text-black underline underline-offset-2" target="_blank" rel="noopener">https://github.com/HenryOnilude/vitroml</a>
               </p>
             </div>
           </div>
