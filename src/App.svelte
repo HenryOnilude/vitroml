@@ -260,26 +260,6 @@
       }) ?? null
     );
   })();
-  $: freshPage = generatedTokens.length === 0 && inputSequence.length <= 1 && !autoGen;
-  $: stage = (() => {
-    if (freshPage) {
-      if (exampleEntry) {
-        const ids = exampleEntry.key.split('|')[1].split(',').map(Number);
-        const top = rankTop(exampleEntry.impacts);
-        return {
-          mode: 'example' as const,
-          tokens: ids,
-          pos: ids.length - 1,
-          head: top ? { layer: top.layer, head: top.head } : null,
-        };
-      }
-      return { mode: 'empty' as const, tokens: [1, ...currentTokens], pos: currentTokens.length, head: null };
-    }
-    const top = userPick ?? (topImpact ? { layer: topImpact.layer, head: topImpact.head } : null);
-    return { mode: 'live' as const, tokens: inputSequence, pos: currentPos, head: top };
-  })();
-  $: stageBusy = autoGen || $stateStore?.status === 'running';
-
   function handleStagePlay() {
     if (!controller) return;
     transportPlay(controller, $stateStore?.status, (event, detail) => {
@@ -393,6 +373,44 @@
   $: if (autoGen && !advanceInFlight && $stateStore?.status === 'completed' && $stateStore.result) {
     advanceGeneration('auto');
   }
+
+  // Story stage inputs. These must stay below the autoGen statement above:
+  // it calls advanceGeneration inside Svelte's update pass, so inputSequence
+  // and currentPos change mid-pass and only statements after it see that.
+  $: freshPage = generatedTokens.length === 0 && inputSequence.length <= 1 && !autoGen;
+  $: stage = (() => {
+    if (freshPage) {
+      if (exampleEntry) {
+        const ids = exampleEntry.key.split('|')[1].split(',').map(Number);
+        const top = rankTop(exampleEntry.impacts);
+        return {
+          mode: 'example' as const,
+          tokens: ids,
+          pos: ids.length - 1,
+          head: top ? { layer: top.layer, head: top.head } : null,
+        };
+      }
+      return { mode: 'empty' as const, tokens: [1, ...currentTokens], pos: currentTokens.length, head: null };
+    }
+    const top = userPick ?? (topImpact ? { layer: topImpact.layer, head: topImpact.head } : null);
+    return { mode: 'live' as const, tokens: inputSequence, pos: currentPos, head: top };
+  })();
+  // Busy only while the model is actually computing. A finished Play run can
+  // end with autoGen still set, and the gaps between words briefly read as
+  // 'completed', so the picture waits for a short quiet period before it
+  // starts measuring.
+  $: computingNow = $stateStore?.status === 'running' || advanceInFlight;
+  let stageBusy = false;
+  let stageSettle: ReturnType<typeof setTimeout> | null = null;
+  $: {
+    if (stageSettle) clearTimeout(stageSettle);
+    if (computingNow) {
+      stageBusy = true;
+    } else {
+      stageSettle = setTimeout(() => (stageBusy = false), 500);
+    }
+  }
+
 
   // One beat between prompt words during Play — fast enough to reach the
   // story quickly, slow enough to watch each word land on the tape instead
