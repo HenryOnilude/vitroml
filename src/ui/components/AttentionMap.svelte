@@ -70,7 +70,7 @@
   }
 </script>
 
-<div class={`bg-white border rounded p-3 shadow-subtle h-full flex flex-col transition-all duration-300 ${focusMode === 'attention' ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-hairline'} ${focusMode === 'memory' ? 'border-hairline opacity-60 grayscale-[0.3]' : 'border-hairline'} ${focusMode === 'prediction' ? 'border-hairline opacity-60 grayscale-[0.3]' : 'border-hairline'}`}>
+<div class={`bg-white border rounded p-3 shadow-subtle h-full flex flex-col transition-all duration-300 ${focusMode === 'attention' ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-hairline'} ${focusMode === 'memory' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'border-hairline grayscale' : 'border-hairline'}`}>
   <div class="flex flex-wrap items-center justify-between gap-y-1 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
       <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Technical term: Attention Field. Shows where each of the 6 attention heads looks back across earlier words.">Where It Looks Back</span>
@@ -130,7 +130,7 @@
       <div class="space-y-1" aria-hidden="true">
         {#each Array(6) as _, h}
           <div class="flex items-center gap-2">
-            <span class="text-[9px] font-mono font-bold w-6 shrink-0 text-slate-300">–</span>
+            <span class="text-[9px] font-mono font-bold w-6 shrink-0 text-ink-muted">–</span>
             <div class="flex-1 flex gap-[2px]">
               {#each Array(8) as _, t}
                 {@const w = Math.exp(-Math.pow(t - (1.4 + h * 0.95), 2) / 2.6)}

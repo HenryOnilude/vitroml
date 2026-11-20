@@ -142,7 +142,7 @@
               ? 'bg-ink border-ink text-white font-bold shadow-md ring-2 ring-ink ring-offset-1'
               : isLayerActive
               ? 'border-ink text-ink font-bold ring-1 ring-slate-300'
-              : `hover:bg-white border-hairline hover:border-hairline-bright text-ink-secondary hover:text-ink hover:shadow-xs${
+              : `hover:bg-white border-hairline hover:border-hairline-bright text-ink hover:shadow-xs${
                   isSuggested ? ' ring-2 ring-amber-500 ring-offset-1' : ''
                 }`
           }`}
@@ -154,7 +154,7 @@
           title={`Layer ${l}, Head ${h} · Channels [${h * 48}..${(h + 1) * 48 - 1}]${imp !== null ? ` · top word's lead ${imp >= 0 ? 'shrinks' : 'grows'} ${Math.abs(imp).toFixed(2)} logits when off` : ''} · click to switch off`}
         >
           <span>{l}:{h}</span>
-          <span class={`text-[8px] leading-none ${isAblated || isSelected ? 'opacity-85' : 'text-ink-muted'}`}>
+          <span class={`text-[8px] leading-none ${isAblated || isSelected ? '' : 'text-ink'}`}>
             {imp !== null ? `Δ${Math.abs(imp) >= 10 ? imp.toFixed(0) : imp.toFixed(1)}` : `${h * 48}d`}
           </span>
         </button>

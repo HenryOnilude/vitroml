@@ -68,6 +68,6 @@
     class="px-2 py-1.5 text-[10px] font-mono font-bold text-ink-secondary tabular-nums"
     title="Stages of this forward pass completed"
   >
-    {stepIndex}<span class="text-ink-faint">/12</span>
+    {stepIndex}<span class="text-ink-muted">/12</span>
   </span>
 </div>
