@@ -1,0 +1,607 @@
+<script lang="ts">
+  // The story in one picture: the sentence so far, arcs showing which earlier
+  // words one part (attention head) looks back at, the AI's next-word guess,
+  // and what that guess becomes when the part is switched off.
+  // Read-only over the engine: it replays the sequence with a capture hook and
+  // calls the existing comparison helper. No model or scoring code lives here.
+  import { createEventDispatcher, onDestroy, onMount, tick } from 'svelte';
+  import type { ModelConfig, ModelWeights } from '../../engine/model';
+  import type { Tokenizer } from '../../engine/tokenizer';
+  import { HookRegistry } from '../../engine/hooks';
+  import { forward, createRunBuffers } from '../../engine/forward';
+  import {
+    compareHeadAblationAsync,
+    comparisonCacheKey,
+    type AblationComparisonResult,
+  } from '../../engine/analysis';
+
+  export let config: ModelConfig | null = null;
+  export let weights: ModelWeights | null = null;
+  export let tokenizer: Tokenizer | null = null;
+  /** input ids by position, BOS first */
+  export let tokens: number[] = [1];
+  /** position whose next word is being guessed */
+  export let pos: number = 0;
+  /** the part to show and switch off; null while it is still being found */
+  export let head: { layer: number; head: number } | null = null;
+  /** example = finished run shown before the visitor presses anything */
+  export let mode: 'example' | 'live' | 'empty' = 'live';
+  /** true while the model is writing; heavy work waits until it stops */
+  export let busy: boolean = false;
+  export let scanProgress: { done: number; total: number } | null = null;
+  export let baseline: { key: string; logits: Float32Array } | null = null;
+
+  const dispatch = createEventDispatcher<{ play: void; explore: void }>();
+
+  let switchedOff = false;
+
+  // ── words on the page ────────────────────────────────────────────────
+  // Sub-word pieces ("L" + "ily", "play" + ".") are merged into one chip for
+  // reading; a chip's attention is the sum over its pieces. The current
+  // token always keeps its own chip — it is the one doing the looking.
+  $: words = (() => {
+    const out: { text: string; idx: number[] }[] = [];
+    const last = Math.min(pos, tokens.length - 1);
+    for (let i = 0; i <= last; i++) {
+      if (i === 0) {
+        out.push({ text: 'start', idx: [0] });
+        continue;
+      }
+      const piece = tokenizer ? tokenizer.decode(tokens[i - 1], tokens[i]) : '';
+      const joins = i > 1 && i !== last && !/^\s/.test(piece) && out.length > 1
+        && !out[out.length - 1].idx.includes(last);
+      if (joins) {
+        const prev = out[out.length - 1];
+        prev.text += piece;
+        prev.idx.push(i);
+      } else {
+        out.push({ text: piece.trim() || '·', idx: [i] });
+      }
+    }
+    return out;
+  })();
+  $: chipAttn = attn ? words.map((w) => w.idx.reduce((sum, i) => sum + (attn![i] ?? 0), 0)) : null;
+
+  // ── attention of the chosen part at this position (read-only replay) ─
+  const attnCache = new Map<string, number[]>();
+  const compCache = new Map<string, AblationComparisonResult>();
+  let attn: number[] | null = null;
+  let comp: AblationComparisonResult | null = null;
+  let loading = false;
+  let ticket = 0;
+
+  async function captureAttention(
+    seq: number[],
+    p: number,
+    layer: number,
+    h: number,
+    isCancelled: () => boolean
+  ): Promise<number[] | null> {
+    if (!config || !weights) return null;
+    const hooks = new HookRegistry();
+    let row: number[] | null = null;
+    hooks.register(`layer.${layer}.attn.scores`, (t, ctx) => {
+      if (ctx.position !== p) return;
+      const seqLen = t.shape[1];
+      const off = t.offset + h * seqLen;
+      row = Array.from(t.data.subarray(off, off + p + 1));
+    });
+    const bufs = createRunBuffers(config);
+    let budget = performance.now();
+    for (let i = 0; i <= p; i++) {
+      forward(seq[i], i, config, weights, bufs, hooks);
+      if (isCancelled()) return null;
+      if (performance.now() - budget > 24) {
+        await new Promise((r) => setTimeout(r, 0));
+        budget = performance.now();
+      }
+    }
+    return row;
+  }
+
+  async function measure(seq: number[], p: number, hd: { layer: number; head: number }) {
+    if (!config || !weights || !tokenizer) return;
+    const my = ++ticket;
+    const cancelled = () => ticket !== my;
+    const key = `${comparisonCacheKey(seq, p)}|${hd.layer}:${hd.head}`;
+    const a = attnCache.get(key);
+    const c = compCache.get(key);
+    if (a && c) {
+      attn = a;
+      comp = c;
+      loading = false;
+      return;
+    }
+    loading = true;
+    const nextAttn = a ?? (await captureAttention(seq, p, hd.layer, hd.head, cancelled));
+    if (cancelled() || !nextAttn) return;
+    attnCache.set(key, nextAttn);
+    attn = nextAttn;
+    const baseKey = comparisonCacheKey(seq, p);
+    const nextComp =
+      c ??
+      (await compareHeadAblationAsync(seq, p, hd.layer, hd.head, config, weights, tokenizer, {
+        baselineLogits: baseline && baseline.key === baseKey ? baseline.logits : undefined,
+        isCancelled: cancelled,
+      }));
+    if (cancelled() || !nextComp) return;
+    compCache.set(key, nextComp);
+    comp = nextComp;
+    loading = false;
+  }
+
+  $: measureKey = head && !busy && mode !== 'empty' && pos > 0
+    ? `${comparisonCacheKey(tokens, pos)}|${head.layer}:${head.head}`
+    : '';
+  let lastKey = '';
+  $: if (measureKey !== lastKey) {
+    lastKey = measureKey;
+    if (measureKey && head) {
+      measure(tokens, pos, head);
+    } else {
+      ticket++;
+      attn = null;
+      comp = null;
+      loading = false;
+    }
+  }
+
+  // ── arcs: measured from the rendered word chips ──────────────────────
+  let wrap: HTMLDivElement;
+  let chipEls: HTMLElement[] = [];
+  let arcs: { d: string; w: number; key: string }[] = [];
+  let box = { w: 0, h: 0 };
+
+  $: tint = (i: number) => {
+    if (!chipAttn || i === words.length - 1) return 0;
+    return chipAttn[i] ?? 0;
+  };
+
+  async function layoutArcs() {
+    await tick();
+    if (!wrap || !chipAttn) {
+      arcs = [];
+      return;
+    }
+    const base = wrap.getBoundingClientRect();
+    box = { w: base.width, h: base.height };
+    const last = chipEls[words.length - 1];
+    if (!last) return;
+    const lr = last.getBoundingClientRect();
+    const x1 = lr.left - base.left + lr.width / 2;
+    const y1 = lr.top - base.top;
+    const ranked = chipAttn
+      .slice(0, words.length - 1)
+      .map((w, i) => ({ w, i }))
+      .filter((t) => t.w >= 0.04)
+      .sort((a, b) => b.w - a.w)
+      .slice(0, 4);
+    arcs = ranked.map(({ w, i }) => {
+      const r = chipEls[i]?.getBoundingClientRect();
+      if (!r) return { d: '', w, key: `${i}` };
+      const x2 = r.left - base.left + r.width / 2;
+      const y2 = r.top - base.top;
+      const lift = 14 + Math.min(34, Math.abs(x1 - x2) * 0.12) + Math.abs(y1 - y2) * 0.15;
+      const top = Math.min(y1, y2) - lift;
+      return {
+        d: `M ${x1} ${y1 - 2} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y2 - 2}`,
+        w,
+        key: `${i}-${w.toFixed(3)}`,
+      };
+    });
+  }
+
+  $: if (chipAttn || words) layoutArcs();
+
+  let ro: ResizeObserver | null = null;
+  onMount(() => {
+    ro = new ResizeObserver(() => layoutArcs());
+    if (wrap) ro.observe(wrap);
+  });
+  onDestroy(() => {
+    ticket++;
+    ro?.disconnect();
+  });
+
+  // ── the guess, before and after ──────────────────────────────────────
+  const pct = (p: number) => {
+    const v = p * 100;
+    if (v >= 99.5) return `${v.toFixed(1)}%`;
+    if (v < 1) return v < 0.1 ? '<0.1%' : `${v.toFixed(1)}%`;
+    return `${Math.round(v)}%`;
+  };
+  const quote = (s: string) => `“${s.trim() || s}”`;
+
+  $: before = comp ? comp.baselineTop.tokenPiece : null;
+  $: beforeP = comp ? comp.baselineTopProb : 0;
+  $: runnerUp = comp && comp.top3Pairs[1] ? comp.top3Pairs[1] : null;
+  $: after = comp ? comp.ablatedTop.tokenPiece : null;
+  $: flipped = comp ? comp.predictionFlipped : false;
+  $: afterP = comp
+    ? flipped
+      ? comp.top3Pairs.find((t) => t.tokenId === comp!.ablatedTop.tokenId)?.ablatedProb ?? null
+      : comp.ablatedTopProb
+    : null;
+  $: closeCall = !!(runnerUp && runnerUp.baselineProb >= beforeP * 0.5);
+  $: barelyMoved = comp && !flipped ? Math.abs(beforeP - comp.ablatedTopProb) < 0.02 : false;
+  $: partName = head ? `L${head.layer}·H${head.head}` : '';
+</script>
+
+<div class="story-stage" data-testid="story-stage">
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_17rem] gap-4 lg:gap-6 items-stretch">
+    <!-- The sentence, with the chosen part's look-back arcs drawn on it -->
+    <figure class="min-w-0">
+      <figcaption class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11px] font-sans text-ink-secondary">
+        <span class="stage-num">1</span>
+        <span class="font-semibold text-ink">
+          {mode === 'example' ? 'The AI wrote this story' : mode === 'empty' ? 'Your story start' : 'The story so far'}
+        </span>
+        {#if mode === 'example'}
+          <span class="text-ink-muted">from the start “{words.slice(1, 7).map((w) => w.text).join(' ')}…”</span>
+        {/if}
+      </figcaption>
+
+      <div bind:this={wrap} class="relative mt-1 pt-9 pb-1">
+        <svg
+          class="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+          viewBox={`0 0 ${box.w || 1} ${box.h || 1}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {#each arcs as a (a.key)}
+            <path
+              d={a.d}
+              fill="none"
+              class={`stage-arc ${switchedOff ? 'is-off' : ''}`}
+              stroke-width={1.25 + a.w * 5}
+              stroke-linecap="round"
+              opacity={switchedOff ? 0.45 : 0.35 + a.w * 0.65}
+            />
+          {/each}
+        </svg>
+
+        <ol class="relative flex flex-wrap items-end gap-x-1 gap-y-7 list-none" aria-label="Story words">
+          {#each words as w, i}
+            {@const isLast = i === words.length - 1 && mode !== 'empty'}
+            {@const t = tint(i)}
+            <li
+              bind:this={chipEls[i]}
+              class={`stage-word ${i === 0 ? 'is-start' : ''} ${isLast ? 'is-current' : ''} ${isLast && switchedOff ? 'is-current-off' : ''}`}
+              style={!isLast && t > 0.04 ? `--look:${Math.min(1, 0.15 + t)}` : ''}
+              title={!isLast && chipAttn ? `${Math.round((chipAttn[i] ?? 0) * 100)}% of this part's attention` : undefined}
+            >
+              {w.text}
+            </li>
+          {/each}
+          {#if mode !== 'empty'}
+            <li class="stage-word is-next" aria-label="next word">
+              {#if busy}…{:else if comp}{switchedOff && after ? after.trim() : before?.trim()}{:else}?{/if}
+            </li>
+          {/if}
+        </ol>
+      </div>
+
+      <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-sans text-ink-secondary min-h-[1.25rem]">
+        {#if mode === 'empty'}
+          Press Play and the AI continues this story one word at a time.
+        {:else if busy}
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+          The AI is writing. When it stops, you can switch one of its parts off.
+        {:else if !head}
+          <span class="w-2 h-2 rounded-full bg-slate-400 animate-pulse shrink-0"></span>
+          Finding the part that matters most for this word{scanProgress ? ` (${scanProgress.done} of ${scanProgress.total} checked)` : ''}…
+        {:else if attn}
+          <span class={`stage-swatch ${switchedOff ? 'is-off' : ''}`}></span>
+          <span>
+            {#if switchedOff}
+              Part <strong class="font-mono text-ink">{partName}</strong> is switched off, so it no longer looks back.
+            {:else}
+              Lines show where part <strong class="font-mono text-ink">{partName}</strong> looks back before the AI picks its next word.
+            {/if}
+          </span>
+        {:else}
+          <span class="w-2 h-2 rounded-full bg-slate-400 animate-pulse shrink-0"></span>
+          Measuring part {partName}…
+        {/if}
+      </p>
+    </figure>
+
+    <!-- The guess, then the experiment: switch the part off, watch the word -->
+    <div class="min-w-0 flex flex-col gap-3 lg:border-l lg:border-hairline lg:pl-6">
+      <div class="flex items-baseline gap-2 text-[11px] font-sans">
+        <span class="stage-num">2</span>
+        <span class="font-semibold text-ink">Its next word</span>
+      </div>
+
+      <div class={`stage-guess ${switchedOff && flipped ? 'is-flipped' : ''}`} aria-live="polite">
+        {#if mode === 'empty'}
+          <span class="text-ink-muted text-sm font-sans">Not written yet</span>
+        {:else if busy}
+          <span class="text-ink-muted text-sm font-sans">Writing…</span>
+        {:else if comp && before}
+          {#if switchedOff && flipped && after}
+            <span class="stage-word-big is-struck">{before.trim()}</span>
+            <span class="text-ink-muted text-lg" aria-hidden="true">→</span>
+            <span class="stage-word-big is-new">{after.trim()}</span>
+          {:else}
+            <span class="stage-word-big">{(switchedOff && after ? after : before).trim()}</span>
+          {/if}
+          <div class="w-full mt-2 space-y-1">
+            <div class="stage-bar"><span style={`width:${Math.max(2, (switchedOff && afterP !== null ? afterP : beforeP) * 100)}%`} class={switchedOff && flipped ? 'is-new' : ''}></span></div>
+            <div class="text-[11px] font-sans text-ink-secondary">
+              {#if switchedOff && flipped}
+                Now {quote(after ?? '')}{afterP !== null ? ` at ${pct(afterP)}` : ''}. Before: {quote(before)} at {pct(beforeP)}.
+              {:else if switchedOff}
+                Still {quote(before)}, now {pct(comp.ablatedTopProb)} sure (was {pct(beforeP)}).
+              {:else}
+                {pct(beforeP)} sure{#if runnerUp}. Next best: {quote(runnerUp.tokenPiece)} at {pct(runnerUp.baselineProb)}{/if}.
+              {/if}
+            </div>
+          </div>
+        {:else}
+          <span class="text-ink-muted text-sm font-sans">…</span>
+        {/if}
+      </div>
+
+      <div class="flex items-baseline gap-2 text-[11px] font-sans">
+        <span class="stage-num">3</span>
+        <span class="font-semibold text-ink">Switch one part off</span>
+      </div>
+
+      {#if mode === 'empty'}
+        <button type="button" class="stage-cta" on:click={() => dispatch('play')}>▶ Play</button>
+      {:else}
+        <button
+          type="button"
+          class={`stage-toggle ${switchedOff ? 'is-on' : ''}`}
+          aria-pressed={switchedOff}
+          disabled={!comp || busy}
+          on:click={() => (switchedOff = !switchedOff)}
+        >
+          <span class="stage-toggle-dot" aria-hidden="true"></span>
+          <span class="min-w-0">
+            {#if switchedOff}
+              Part {partName} is off · <span class="underline underline-offset-2">turn it back on</span>
+            {:else}
+              Switch off part {partName || '…'}
+            {/if}
+          </span>
+        </button>
+      {/if}
+    </div>
+  </div>
+
+  <!-- What it means, then the obvious next step -->
+  {#if comp && !busy && mode !== 'empty'}
+    <div class="mt-4 pt-3 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <p class="text-sm font-sans text-ink leading-snug max-w-2xl">
+        {#if !switchedOff}
+          Switch the part off to see if the AI's next word depends on it.
+        {:else if flipped}
+          Without part {partName} the AI picks {quote(after ?? '')} instead of {quote(before ?? '')}, so this part was helping choose the word.
+          {#if closeCall}<span class="text-ink-secondary"> It was a close call: the AI was already torn between the two.</span>{/if}
+        {:else if barelyMoved}
+          Switching part {partName} off barely changes anything here. Most parts don't matter for most words.
+        {:else}
+          The word stays {quote(before ?? '')}, but the AI is less sure of it, so this part was backing that choice.
+        {/if}
+      </p>
+      {#if mode === 'example'}
+        <button type="button" class="stage-cta shrink-0" on:click={() => dispatch('play')}>▶ Watch it write this live</button>
+      {:else}
+        <button type="button" class="stage-cta is-secondary shrink-0" on:click={() => dispatch('explore')}>Try another part →</button>
+      {/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  .stage-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 999px;
+    background: #111215;
+    color: #fff;
+    font: 700 10px/1 'JetBrains Mono', ui-monospace, monospace;
+    flex-shrink: 0;
+    transform: translateY(-1px);
+  }
+  .stage-word {
+    position: relative;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    font: 500 15px/1.35 'General Sans', system-ui, sans-serif;
+    color: #111215;
+    background: color-mix(in srgb, #2563eb calc(var(--look, 0) * 32%), #ffffff);
+    border: 1px solid color-mix(in srgb, #2563eb calc(var(--look, 0) * 60%), #e4e4e0);
+    transition: background-color 300ms, border-color 300ms, color 300ms;
+  }
+  .stage-word.is-start {
+    font: 600 10px/1.9 'JetBrains Mono', ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #5f6370;
+  }
+  .stage-word.is-current {
+    background: #111215;
+    color: #fff;
+    border-color: #111215;
+  }
+  .stage-word.is-current-off {
+    background: #fff;
+    color: #b91c1c;
+    border-color: #b91c1c;
+  }
+  .stage-word.is-next {
+    background: #fff7ed;
+    border: 1.5px dashed #d97706;
+    color: #92400e;
+    font-weight: 700;
+  }
+  .stage-arc {
+    stroke: #2563eb;
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+    animation: stage-draw 700ms ease-out forwards;
+    transition: stroke 300ms, opacity 300ms;
+  }
+  .stage-arc.is-off {
+    stroke: #b91c1c;
+    stroke-dasharray: 4 5;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  @keyframes stage-draw {
+    to { stroke-dashoffset: 0; }
+  }
+  .stage-swatch {
+    display: inline-block;
+    width: 1.1rem;
+    height: 0;
+    border-top: 2.5px solid #2563eb;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .stage-swatch.is-off {
+    border-top: 2.5px dashed #b91c1c;
+  }
+  .stage-guess {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 6px;
+    background: #fff7ed;
+    border: 1px solid #fcd9a8;
+    min-height: 6.5rem;
+    transition: background-color 300ms, border-color 300ms;
+  }
+  .stage-guess.is-flipped {
+    background: #fef2f2;
+    border-color: #fca5a5;
+  }
+  .stage-word-big {
+    font: 800 2.4rem/1 'Fraunces', Georgia, serif;
+    letter-spacing: -0.02em;
+    color: #111215;
+  }
+  .stage-word-big.is-struck {
+    font-size: 1.5rem;
+    color: #767a85;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+  .stage-word-big.is-new {
+    color: #b91c1c;
+  }
+  .stage-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(17, 18, 21, 0.08);
+    overflow: hidden;
+  }
+  .stage-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #d97706;
+    transition: width 400ms ease;
+  }
+  .stage-bar > span.is-new {
+    background: #b91c1c;
+  }
+  .stage-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    padding: 0.6rem 0.9rem;
+    border-radius: 6px;
+    border: 1.5px solid #111215;
+    background: #fff;
+    color: #111215;
+    font: 600 13px/1.25 'General Sans', system-ui, sans-serif;
+    text-align: left;
+    box-shadow: 0 2px 0 #111215;
+    transition: transform 80ms, box-shadow 80ms, background-color 200ms, color 200ms, border-color 200ms;
+    cursor: pointer;
+  }
+  .stage-toggle:hover:not(:disabled):not(.is-on) {
+    background: #fef2f2;
+  }
+  .stage-toggle.is-on:hover:not(:disabled) {
+    background: #991b1b;
+  }
+  .stage-toggle:focus-visible,
+  .stage-cta:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+  .stage-toggle:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #111215;
+  }
+  .stage-toggle:disabled {
+    opacity: 0.45;
+    cursor: wait;
+  }
+  .stage-toggle.is-on {
+    background: #b91c1c;
+    border-color: #7f1d1d;
+    color: #fff;
+    box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+    transform: translateY(2px);
+  }
+  .stage-toggle-dot {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 999px;
+    border: 2px solid currentColor;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .stage-toggle.is-on .stage-toggle-dot::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .stage-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    border-radius: 6px;
+    background: #111215;
+    color: #fff;
+    font: 700 13px/1 'General Sans', system-ui, sans-serif;
+    box-shadow: 0 2px 0 #000;
+    transition: transform 80ms, box-shadow 80ms, background-color 150ms;
+  }
+  .stage-cta:hover {
+    background: #000;
+  }
+  .stage-cta:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #000;
+  }
+  .stage-cta.is-secondary {
+    background: #fff;
+    color: #111215;
+    border: 1.5px solid #111215;
+    box-shadow: 0 2px 0 #111215;
+  }
+  .stage-cta.is-secondary:hover {
+    background: #f5f5f3;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage-arc { animation: none; stroke-dashoffset: 0; }
+  }
+</style>

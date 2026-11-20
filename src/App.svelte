@@ -22,6 +22,8 @@
   import AttentionMap from './ui/components/AttentionMap.svelte';
   import GuidedTour from './ui/components/GuidedTour.svelte';
   import MiniTransport from './ui/components/MiniTransport.svelte';
+  import StoryStage from './ui/components/StoryStage.svelte';
+  import { transportPlay } from './ui/transport';
 
   let isLoading: boolean = true;
   let loadingProgress: string = 'Initializing engine...';
@@ -127,6 +129,7 @@
     mobileAct = 2;
     activeSeveredHead = head;
     userPickedHead = true;
+    userPick = { layer, head };
     openAct2();
     interventionRef?.selectHead(layer, head);
   }
@@ -140,10 +143,11 @@
       openAct2();
       await tick();
     }
-    if (step === 2 && topImpact) {
-      activeSeveredHead = topImpact.head;
+    const pick = userPick ?? topImpact;
+    if (step === 2 && pick) {
+      activeSeveredHead = pick.head;
       userPickedHead = true;
-      interventionRef?.selectHead(topImpact.layer, topImpact.head);
+      interventionRef?.selectHead(pick.layer, pick.head);
       showTryAnother = true;
     }
     const targetMap = {
@@ -223,10 +227,10 @@
   // reduction. Same ranking drives the map's "Biggest lever" ring, the guide's
   // Step 2 label and Act 2's opening pick. Null while a scan is in progress —
   // a partially filled grid can still reshuffle.
-  $: topImpact = (() => {
-    if (!headImpacts || scanProgress) return null;
+  function rankTop(impacts: (HeadImpact | null)[][] | null): HeadImpact | null {
+    if (!impacts) return null;
     let best: HeadImpact | null = null;
-    for (const row of headImpacts) {
+    for (const row of impacts) {
       for (const c of row) {
         if (!c) continue;
         if (
@@ -240,10 +244,66 @@
       }
     }
     return best;
-  })();
+  }
+  $: topImpact = scanProgress ? null : rankTop(headImpacts);
 
   // Act 2's opening pick — same ranking the map shades and Step 2 names.
   $: autoPick = topImpact;
+
+  // ── Story stage: one live picture at the top of the page ──────────────
+  // Before the visitor presses anything it shows the finished run for the
+  // current preset (the build-time scan already measured it); once a run
+  // starts it follows the live position. Head choice: the visitor's last
+  // pick in Act 2, else the same top-ranked head the map rings.
+  let userPick: { layer: number; head: number } | null = null;
+  const scanEntries = precomputedScans.entries as { key: string; impacts: (HeadImpact | null)[][] }[];
+  $: exampleEntry = (() => {
+    if (currentTokens.length === 0) return null;
+    const prefix = [1, ...currentTokens].join(',');
+    return (
+      scanEntries.find((e) => {
+        const ids = e.key.split('|')[1] ?? '';
+        return ids.startsWith(prefix + ',');
+      }) ?? null
+    );
+  })();
+  $: freshPage = generatedTokens.length === 0 && inputSequence.length <= 1 && !autoGen;
+  $: stage = (() => {
+    if (freshPage) {
+      if (exampleEntry) {
+        const ids = exampleEntry.key.split('|')[1].split(',').map(Number);
+        const top = rankTop(exampleEntry.impacts);
+        return {
+          mode: 'example' as const,
+          tokens: ids,
+          pos: ids.length - 1,
+          head: top ? { layer: top.layer, head: top.head } : null,
+        };
+      }
+      return { mode: 'empty' as const, tokens: [1, ...currentTokens], pos: currentTokens.length, head: null };
+    }
+    const top = userPick ?? (topImpact ? { layer: topImpact.layer, head: topImpact.head } : null);
+    return { mode: 'live' as const, tokens: inputSequence, pos: currentPos, head: top };
+  })();
+  $: stageBusy = autoGen || $stateStore?.status === 'running';
+
+  function handleStagePlay() {
+    if (!controller) return;
+    transportPlay(controller, $stateStore?.status, (event, detail) => {
+      if (event === 'userPlay') autoGen = true;
+      if (event === 'advance') {
+        autoGen = true;
+        advanceGeneration((detail as { resume: 'play' }).resume);
+      }
+    });
+  }
+
+  function handleStageExplore() {
+    if (stage.head) {
+      userPick = stage.head;
+    }
+    handleGuideStep(new CustomEvent('guideStep', { detail: 2 }));
+  }
 
   // Once the user clicks a head on the grid, their choice wins until the run
   // resets — auto-pick only applies while they haven't chosen one themselves.
@@ -419,6 +479,7 @@
     generatedTokens = [];
     // A new run context clears the manual-pick flag so Act 2 auto-picks again.
     userPickedHead = false;
+    userPick = null;
     lastAutoPickKey = '';
     // Start from BOS only: advanceGeneration's prefill branch feeds each
     // prompt token through controller.advance() so the KV cache actually
@@ -598,7 +659,22 @@
           step2Enabled={generatedTokens.length > 0}
           on:guideStep={handleGuideStep}
           on:tour={() => (tourOpen = true)}
-        />
+        >
+          <StoryStage
+            {config}
+            {weights}
+            {tokenizer}
+            tokens={stage.tokens}
+            pos={stage.pos}
+            head={stage.head}
+            mode={stage.mode}
+            busy={stage.mode === 'live' && stageBusy}
+            scanProgress={stage.mode === 'live' ? scanProgress : null}
+            baseline={stage.mode === 'live' ? baselineForActivePos : null}
+            on:play={handleStagePlay}
+            on:explore={handleStageExplore}
+          />
+        </HeroSection>
 
         <!-- Chapters: numbered markers, one idea at a time -->
         <div class="relative space-y-3">
@@ -763,6 +839,7 @@
               on:headSelect={(e) => {
                 activeSeveredHead = e.detail.head;
                 userPickedHead = true;
+                userPick = e.detail;
                 showTryAnother = false;
               }}
             />
