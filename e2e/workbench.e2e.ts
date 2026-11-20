@@ -92,21 +92,25 @@ test.describe('workbench smoke test', () => {
     await page.getByRole('button', { name: /^0:0/ }).click();
     await expect(page.getByText('Head L0:H0 Switched Off')).toBeVisible();
 
-    // Step 2 is gated at position 0 — a first-time visitor should not run
-    // their first experiment on the near-null BOS-only state.
-    const step2Disabled = page.getByRole('button', { name: /2\.\s*Finish the story first/ });
-    await expect(step2Disabled).toBeDisabled();
+    // Before any run, the story picture shows a finished example and offers
+    // to write it live — it does not send a first-time visitor into Act 2 on
+    // the near-null BOS-only state.
+    const stage = page.getByTestId('story-stage');
+    await expect(stage.getByRole('button', { name: /Watch it write this live/ })).toBeVisible({ timeout: 60_000 });
+    await expect(stage.getByRole('button', { name: /Try another part/ })).toHaveCount(0);
     await page.locator('#panel-controls').getByRole('button', { name: 'Play', exact: true }).click();
     await page.waitForSelector('[title*="written by the model"]', { timeout: 60_000 });
     await page.locator('#panel-controls').getByRole('button', { name: 'Pause' }).click();
 
-    // While the head-impact scan runs the label is neutral; it names a head
-    // once the scan completes (a live mid-sequence scan takes tens of seconds).
-    const step2 = page.getByRole('button', { name: /2\.\s*Switch off L\d:H\d/ });
-    await expect(step2).toBeVisible({ timeout: 180_000 });
-    const namedHead = (await step2.textContent())?.match(/L\d:H\d/)?.[0];
-    expect(namedHead).toBeTruthy();
-    await step2.click();
+    // Once the live position is measured, the picture names its part and
+    // offers the next step (a live mid-sequence measurement can take a while).
+    const next = stage.getByRole('button', { name: /Try another part/ });
+    await expect(next).toBeVisible({ timeout: 180_000 });
+    const toggleText = await stage.getByRole('button', { name: /Switch off part L\d·H\d/ }).textContent();
+    const m = toggleText?.match(/L(\d)·H(\d)/);
+    expect(m).toBeTruthy();
+    const namedHead = `L${m![1]}:H${m![2]}`;
+    await next.click();
     await expect(page.getByText(`Head ${namedHead} Switched Off`)).toBeVisible();
     await expect(page.locator('#panel-circuit-map')).toHaveClass(/ring-amber-400/);
     await expect(page.getByText('Now try another square.')).toBeVisible();
