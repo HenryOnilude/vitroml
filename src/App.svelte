@@ -110,13 +110,6 @@
   }
 
   let currentPrompt = 'Once upon a time';
-  // Step 2 names the head the circuit map shades darkest — the largest top-1
-  // logit drop at the experiment position (topImpact, computed below).
-  // While a scan is in flight it stays neutral rather than naming a stale head.
-  $: step2Label = topImpact
-    ? `Switch off L${topImpact.layer}:H${topImpact.head}, the biggest lever on this guess.`
-    : 'Switch off the highlighted head, the biggest lever on this guess.';
-
   let highlightedTarget: 'controls' | 'circuit' | 'result' | null = null;
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
   let interventionRef: InterventionPanel | null = null;
@@ -617,7 +610,12 @@
 
       <!-- Right: Technical Status -->
       <div class="flex items-center gap-3 text-xs font-mono">
-        <a href="#about" class="text-ink-secondary hover:text-ink font-semibold transition-colors">About</a>
+        <button
+          type="button"
+          on:click={() => (tourOpen = true)}
+          class="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 text-ink-secondary hover:text-ink font-semibold underline-offset-4 hover:underline transition-colors"
+        >Tour</button>
+        <a href="#about" class="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 text-ink-secondary hover:text-ink font-semibold underline-offset-4 hover:underline transition-colors">About</a>
         {#if config}
           <div class="flex items-center gap-1.5 text-[11px] bg-slate-100 px-2.5 py-0.5 rounded border border-slate-300">
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
@@ -654,12 +652,7 @@
       <!-- Unified Architectural Layout (Zero Fluff) -->
       <div class="space-y-3">
         <!-- 0. Hero: what this is and what you can do with it -->
-        <HeroSection
-          {step2Label}
-          step2Enabled={generatedTokens.length > 0}
-          on:guideStep={handleGuideStep}
-          on:tour={() => (tourOpen = true)}
-        >
+        <HeroSection>
           <StoryStage
             {config}
             {weights}
