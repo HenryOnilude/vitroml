@@ -78,6 +78,30 @@ test.describe('workbench smoke test', () => {
     expect(overflow.docOverflow).toBeLessThanOrEqual(0);
   });
 
+  test('story picture: three contrasting experiments each show their own result', async ({ page }) => {
+    await page.goto('/');
+    const stage = page.getByTestId('story-stage');
+    await page.locator('#panel-controls').getByRole('button', { name: 'Step' }).waitFor({ timeout: 30_000 });
+    const cases: [string, RegExp][] = [
+      ['Changes the word', /picks “and” instead of “to”/],
+      ['Only makes it less sure', /The word stays “the”, but the AI is less sure/],
+      ['Changes nothing', /barely changes anything here/],
+    ];
+    for (const [label, expected] of cases) {
+      await stage.getByRole('button', { name: label }).click();
+      await expect(stage.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true');
+      // The switch stays disabled until this experiment's own result is measured,
+      // so it can never reveal the previous experiment's outcome.
+      const toggle = stage.locator('.stage-toggle');
+      await expect(toggle).toBeEnabled({ timeout: 60_000 });
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      // One-shot read, not a retrying assertion: the result must be right the
+      // moment the switch is pressed, not eventually.
+      expect(await stage.innerText()).toMatch(expected);
+    }
+  });
+
   test('1280px: both acts side by side, no switcher, no overflow', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');

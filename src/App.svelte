@@ -23,7 +23,7 @@
   import GuidedTour from './ui/components/GuidedTour.svelte';
   import MiniTransport from './ui/components/MiniTransport.svelte';
   import StoryStage from './ui/components/StoryStage.svelte';
-  import { transportPlay } from './ui/transport';
+  import { transportPlay, transportReset } from './ui/transport';
 
   let isLoading: boolean = true;
   let loadingProgress: string = 'Initializing engine...';
@@ -110,6 +110,9 @@
   }
 
   let currentPrompt = 'The little girl saw a bird';
+  // Bound to the toolbar's prompt box so the story picture's experiments can
+  // switch stories; typing in the box still works as before.
+  let promptText = 'The little girl saw a bird';
   let highlightedTarget: 'controls' | 'circuit' | 'result' | null = null;
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
   let interventionRef: InterventionPanel | null = null;
@@ -260,8 +263,54 @@
       }) ?? null
     );
   })();
+  // ── Three contrasting experiments for the story picture ────────────────
+  // A part that flips the word, one that only lowers confidence, one that
+  // changes nothing. Comparing contrasting cases is what lets a newcomer see
+  // what "this part matters" means. Each part is chosen from the build-time
+  // scan of that story, never typed in by hand.
+  type ExperimentId = 'flip' | 'shift' | 'none';
+  const EXPERIMENTS: { id: ExperimentId; label: string; prompt: string }[] = [
+    { id: 'flip', label: 'Changes the word', prompt: 'The little girl saw a bird' },
+    { id: 'shift', label: 'Only makes it less sure', prompt: 'Once upon a time' },
+    { id: 'none', label: 'Changes nothing', prompt: 'Once upon a time' },
+  ];
+  let experimentId: ExperimentId = 'flip';
+
+  function pickHead(impacts: (HeadImpact | null)[][], kind: ExperimentId): HeadImpact | null {
+    const all = impacts.flat().filter((c): c is HeadImpact => !!c);
+    const kept = all.filter((c) => !c.predictionFlipped);
+    if (kind === 'shift') {
+      return [...kept].sort((a, b) => b.marginReduction - a.marginReduction)[0] ?? null;
+    }
+    if (kind === 'none') {
+      const size = (c: HeadImpact) => Math.abs(c.marginReduction) + Math.abs(c.top1LogitDrop);
+      return [...kept].sort((a, b) => size(a) - size(b))[0] ?? null;
+    }
+    return rankTop(impacts);
+  }
+
+  $: activeExperiment =
+    EXPERIMENTS.find((x) => x.id === experimentId && x.prompt === currentPrompt) ??
+    EXPERIMENTS.find((x) => x.prompt === currentPrompt) ??
+    null;
+
+  function handleStageExperiment(event: CustomEvent<ExperimentId>) {
+    const x = EXPERIMENTS.find((e) => e.id === event.detail);
+    if (!x) return;
+    experimentId = x.id;
+    if (promptText !== x.prompt || currentPrompt !== x.prompt) {
+      promptText = x.prompt; // toolbar re-encodes and resets the run
+    } else if (!freshPage) {
+      transportReset(controller, (e) => {
+        if (e === 'userReset') resetGenerationState();
+      });
+    }
+  }
+
   function handleStagePlay() {
     if (!controller) return;
+    // Keep the experiment's part when the example turns into a live run
+    if (stage.mode === 'example' && stage.head) userPick = stage.head;
     transportPlay(controller, $stateStore?.status, (event, detail) => {
       if (event === 'userPlay') autoGen = true;
       if (event === 'advance') {
@@ -382,7 +431,7 @@
     if (freshPage) {
       if (exampleEntry) {
         const ids = exampleEntry.key.split('|')[1].split(',').map(Number);
-        const top = rankTop(exampleEntry.impacts);
+        const top = pickHead(exampleEntry.impacts, activeExperiment?.id ?? 'flip');
         return {
           mode: 'example' as const,
           tokens: ids,
@@ -679,10 +728,14 @@
             pos={stage.pos}
             head={stage.head}
             mode={stage.mode}
+            experiments={EXPERIMENTS.map(({ id, label }) => ({ id, label }))}
+            activeExperiment={stage.mode === 'example' ? activeExperiment?.id ?? null : null}
+            resetToken={`${experimentId}|${currentPrompt}|${stage.mode}`}
             busy={stage.mode === 'live' && stageBusy}
             scanProgress={stage.mode === 'live' ? scanProgress : null}
             baseline={stage.mode === 'live' ? baselineForActivePos : null}
             on:play={handleStagePlay}
+            on:experiment={handleStageExperiment}
             on:explore={handleStageExplore}
           />
         </HeroSection>
@@ -701,7 +754,7 @@
           <WorkbenchToolbar
             {tokenizer}
             {controller}
-            promptText="The little girl saw a bird"
+            bind:promptText
             {currentPos}
             {generatedTokens}
             highlighted={highlightedTarget === 'controls'}

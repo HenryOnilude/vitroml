@@ -30,10 +30,17 @@
   export let busy: boolean = false;
   export let scanProgress: { done: number; total: number } | null = null;
   export let baseline: { key: string; logits: Float32Array } | null = null;
+  /** contrasting experiments the visitor can pick (flips / less sure / nothing) */
+  export let experiments: { id: string; label: string }[] = [];
+  /** the selected experiment while an example is showing; null during a live run */
+  export let activeExperiment: string | null = null;
+  /** any change turns the part back on so each experiment starts the same way */
+  export let resetToken: string = '';
 
-  const dispatch = createEventDispatcher<{ play: void; explore: void }>();
+  const dispatch = createEventDispatcher<{ play: void; explore: void; experiment: string }>();
 
   let switchedOff = false;
+  $: resetToken, (switchedOff = false);
 
   // ── words on the page ────────────────────────────────────────────────
   // Sub-word pieces ("L" + "ily", "play" + ".") are merged into one chip for
@@ -114,6 +121,9 @@
       loading = false;
       return;
     }
+    // Never show the previous part's result under the new part's name
+    attn = a ?? null;
+    comp = null;
     loading = true;
     const nextAttn = a ?? (await captureAttention(seq, p, hd.layer, hd.head, cancelled));
     if (cancelled() || !nextAttn) return;
@@ -250,6 +260,23 @@
 </script>
 
 <div class="story-stage" data-testid="story-stage">
+  {#if experiments.length}
+    <div class="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+      <span class="text-[13px] font-sans font-semibold text-ink shrink-0">Try three experiments:</span>
+      <div class="stage-exps" role="group" aria-label="Experiments">
+        {#each experiments as x}
+          <button
+            type="button"
+            class={`stage-exp ${activeExperiment === x.id ? 'is-active' : ''}`}
+            aria-pressed={activeExperiment === x.id}
+            on:click={() => dispatch('experiment', x.id)}
+          >
+            {x.label}
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/if}
   <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_17rem] gap-4 lg:gap-6 items-stretch">
     <!-- The sentence, with the chosen part's look-back arcs drawn on it -->
     <figure class="min-w-0">
@@ -404,7 +431,7 @@
           Without part {partName} the AI picks {quote(after ?? '')} instead of {quote(before ?? '')}, so this part was helping choose the word.
           {#if closeCall}<span class="text-ink-secondary"> It was a close call: the AI was already torn between the two.</span>{/if}
         {:else if barelyMoved}
-          Switching part {partName} off barely changes anything here. Most parts don't matter for most words.
+          Switching part {partName} off barely changes anything here. Many parts don't matter for any one word.
         {:else}
           The word stays {quote(before ?? '')}, but the AI is less sure of it, so this part was backing that choice.
         {/if}
@@ -593,6 +620,38 @@
     inset: 2px;
     border-radius: 999px;
     background: currentColor;
+  }
+  .stage-exps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .stage-exp {
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px solid #bfc0ba;
+    background: #fff;
+    color: #111215;
+    font: 600 13px/1.2 'General Sans', system-ui, sans-serif;
+    transition: background-color 150ms, border-color 150ms, color 150ms, transform 80ms;
+    cursor: pointer;
+  }
+  .stage-exp:hover:not(.is-active) {
+    border-color: #111215;
+    background: #f5f5f3;
+  }
+  .stage-exp:active {
+    transform: translateY(1px);
+  }
+  .stage-exp.is-active {
+    background: #111215;
+    border-color: #111215;
+    color: #fff;
+  }
+  .stage-exp:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
   }
   .stage-cta {
     display: inline-flex;
