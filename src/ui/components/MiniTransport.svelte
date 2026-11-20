@@ -48,7 +48,7 @@
     <button
       on:click={onPause}
       title="Freeze the run"
-      class="px-3 py-1.5 min-h-[36px] bg-amber-100 hover:bg-amber-200 active:bg-amber-300 active:scale-95 text-amber-950 border border-amber-400 rounded text-xs font-bold transition flex items-center gap-1.5 shadow-subtle"
+      class="px-3 py-1.5 min-h-[36px] bg-white hover:bg-canvas-elevated active:bg-canvas-hover active:scale-95 text-ink border border-ink rounded text-xs font-bold transition flex items-center gap-1.5 shadow-subtle"
     >
       <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
       Pause

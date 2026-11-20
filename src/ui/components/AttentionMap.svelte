@@ -40,13 +40,13 @@
     return trimmed.length > 0 ? `"${trimmed}"` : `#${p.id}`;
   }
 
-  // cividis sequential ramp: perceptually-uniform, colorblind-safe attention weights
+  // Sequential "looking back" ramp in the page's attention blue (Okabe–Ito
+  // #0072B2 at the middle): one hue, lightness carries the weight, so it reads
+  // the same with any colour vision.
   const CIVIDIS_STOPS: [number, [number, number, number]][] = [
-    [0.0,  [0x00, 0x22, 0x4e]],
-    [0.25, [0x43, 0x4e, 0x6c]],
-    [0.5,  [0x7d, 0x7c, 0x78]],
-    [0.75, [0xbc, 0xae, 0x6c]],
-    [1.0,  [0xfe, 0xe8, 0x38]],
+    [0.0,  [0xe8, 0xf2, 0xf9]],
+    [0.5,  [0x00, 0x72, 0xb2]],
+    [1.0,  [0x00, 0x30, 0x4f]],
   ];
 
   function cividis(t: number): string {
@@ -70,7 +70,7 @@
   }
 </script>
 
-<div class={`bg-white border rounded p-3 shadow-subtle h-full flex flex-col transition-all duration-300 ${focusMode === 'attention' ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-hairline'} ${focusMode === 'memory' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'border-hairline grayscale' : 'border-hairline'}`}>
+<div class={`bg-white border rounded p-3 shadow-subtle h-full flex flex-col transition-all duration-300 ${focusMode === 'attention' ? 'border-look ring-2 ring-look/30' : 'border-hairline'} ${focusMode === 'memory' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'border-hairline grayscale' : 'border-hairline'}`}>
   <div class="flex flex-wrap items-center justify-between gap-y-1 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
       <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Technical term: Attention Field. Shows where each of the 6 attention heads looks back across earlier words.">Where It Looks Back</span>
@@ -112,10 +112,10 @@
       <text x="33" y="44" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="white">The</text>
       <rect x="60" y="30" width="46" height="20" rx="4" fill="#334155" />
       <text x="83" y="44" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="white">little</text>
-      <rect x="114" y="30" width="40" height="20" rx="4" fill="#d97706" />
+      <rect x="114" y="30" width="40" height="20" rx="4" fill="#111215" />
       <text x="134" y="44" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="white">girl</text>
-      <path d="M134 28 C 134 8, 33 8, 33 28" fill="none" stroke="#d97706" stroke-width="1.6" opacity="0.8" />
-      <path d="M134 28 C 134 14, 83 14, 83 28" fill="none" stroke="#d97706" stroke-width="1.2" opacity="0.5" />
+      <path d="M134 28 C 134 8, 33 8, 33 28" fill="none" stroke="#0072B2" stroke-width="1.6" opacity="0.9" />
+      <path d="M134 28 C 134 14, 83 14, 83 28" fill="none" stroke="#0072B2" stroke-width="1.2" opacity="0.55" />
       <text x="170" y="36" font-size="7.5" font-family="monospace" fill="#64748b">"girl" looks back at "The" and "little"</text>
       <text x="170" y="47" font-size="7.5" font-family="monospace" fill="#64748b">each row below = one head doing this</text>
     </svg>
@@ -154,7 +154,7 @@
         {@const isSevered = severedHead === h}
         {@const focus = argmax(row)}
         <div class={`flex items-center gap-2 transition-opacity ${highlightedHead !== null && !isHighlighted ? 'opacity-30' : ''}`}>
-          <span class={`text-[9px] font-mono font-bold w-6 shrink-0 ${isSevered ? 'text-accent-rust' : isHighlighted ? 'text-accent-bronze' : 'text-ink-muted'}`} title={isSevered ? `Head ${h} is turned off in the experiment` : undefined}>
+          <span class={`text-[9px] font-mono font-bold w-6 shrink-0 ${isSevered ? 'text-off-text' : isHighlighted ? 'text-look-text' : 'text-ink-muted'}`} title={isSevered ? `Head ${h} is turned off in the experiment` : undefined}>
             H{h}{isSevered ? ' ✕' : ''}
           </span>
           <div class="flex-1 flex gap-[2px]">

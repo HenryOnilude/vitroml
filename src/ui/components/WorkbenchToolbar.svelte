@@ -144,8 +144,8 @@
 <div
   id="panel-controls"
   class={`bg-white border rounded shadow-subtle transition-all duration-300 ${
-    highlighted ? 'border-amber-500 ring-2 ring-amber-400/70' : 'border-hairline'
-  } ${focusMode === 'attention' ? 'ring-2 ring-amber-400/50' : ''}`}
+    highlighted ? 'border-ink ring-2 ring-ink/25' : 'border-hairline'
+  } ${focusMode === 'attention' ? 'ring-2 ring-look/30' : ''}`}
 >
   <div class="p-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
   <!-- Left: Sleek Prompt Input & Presets -->
@@ -209,7 +209,7 @@
       <button
         on:click={handlePause}
         title="Freeze the run so you can look around"
-        class="px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 bg-amber-100 hover:bg-amber-200 active:bg-amber-300 active:scale-95 text-amber-950 border border-amber-400 rounded text-xs font-bold transition flex items-center gap-1.5 shadow-subtle"
+        class="px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 bg-white hover:bg-canvas-elevated active:bg-canvas-hover active:scale-95 text-ink border border-ink rounded text-xs font-bold transition flex items-center gap-1.5 shadow-subtle"
       >
         <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
           <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
@@ -222,7 +222,7 @@
         disabled={promptError !== null}
         title={promptError ? 'Shorten the prompt to fit the model\'s memory first' : 'Run the model forward automatically at the chosen speed'}
         class={`px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 bg-ink hover:bg-black active:bg-neutral-800 active:scale-95 disabled:opacity-40 text-white rounded text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
-          highlighted ? 'ring-4 ring-amber-400 animate-pulse' : ''
+          highlighted ? 'ring-4 ring-ink/25' : ''
         }`}
       >
         <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24">
@@ -273,8 +273,8 @@
   <div class="border-t border-hairline bg-canvas-elevated/60">
     {#if attentionRays && currentPos > 0 && arcPaths.length > 0}
       <div class="px-3 pt-1.5 flex items-center justify-between text-[10px] font-mono">
-        <span class="text-accent-bronze font-bold flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-accent-clay animate-pulse"></span>
+        <span class="text-look-text font-bold flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-look animate-pulse"></span>
           <span>Head L{attentionRays.layer}:H{attentionRays.head} Attention Rays</span>
         </span>
         <span class="text-ink-muted">curved arcs = words this head looks back to</span>
@@ -286,7 +286,7 @@
               d={arc.d}
               pathLength={100}
               fill="none"
-              stroke="rgba(217, 119, 6, {Math.max(0.3, Math.min(1, arc.weight * 1.3))})"
+              stroke="rgba(0, 114, 178, {Math.max(0.35, Math.min(1, arc.weight * 1.3))})"
               stroke-width={Math.max(1, arc.weight * 3.5)}
               stroke-dasharray={arc.isTop ? 'none' : '3,2'}
               class={arc.isTop ? 'ray-draw' : 'ray-march'}
@@ -295,7 +295,7 @@
               cx={arc.targetX}
               cy={arc.targetY}
               r={arc.isTop ? 2.5 : 1.5}
-              fill="#d97706"
+              fill="#0072B2"
             />
           {/each}
         </svg>
@@ -323,7 +323,7 @@
       >
         <span class="font-sans">⟨start⟩</span><span class="sr-only">⟨s⟩</span>
         {#if attentionRays && currentPos > 0 && (attentionRays.weights[0] ?? 0) >= 0.08}
-          <span class="ml-1 text-[8px] font-mono font-bold text-accent-bronze">{(attentionRays.weights[0] * 100).toFixed(0)}%</span>
+          <span class="ml-1 text-[8px] font-mono font-bold text-look-text">{(attentionRays.weights[0] * 100).toFixed(0)}%</span>
         {/if}
       </div>
 
@@ -343,7 +343,7 @@
         >
           <span class="font-sans">{item.text === ' ' ? '␣' : item.text}</span>
           {#if attnW >= 0.08}
-            <span class="ml-1 text-[8px] font-mono font-bold text-accent-bronze">{(attnW * 100).toFixed(0)}%</span>
+            <span class="ml-1 text-[8px] font-mono font-bold text-look-text">{(attnW * 100).toFixed(0)}%</span>
           {/if}
         </div>
       {/each}
@@ -357,14 +357,14 @@
           bind:this={chipEls[pos]}
           class={`inline-flex items-center px-2 py-0.5 rounded text-xs transition-all shrink-0 border animate-token-pop ${
             isActive
-              ? 'bg-amber-800 text-white font-bold border-amber-900 shadow-sm'
-              : 'bg-amber-50 border-amber-300 text-amber-950 font-semibold'
+              ? 'bg-guess text-ink font-bold border-guess-line shadow-sm'
+              : 'bg-guess-tint border-guess-line/60 text-ink font-semibold'
           }`}
           title={`Position #${pos} · written by the model (ID ${item.id})${attnW >= 0.08 ? ` · received ${(attnW * 100).toFixed(0)}% attention` : ''}`}
         >
           <span class="font-sans">{item.piece === ' ' ? '␣' : item.piece}</span>
           {#if attnW >= 0.08}
-            <span class="ml-1 text-[8px] font-mono font-bold text-amber-900">{(attnW * 100).toFixed(0)}%</span>
+            <span class="ml-1 text-[8px] font-mono font-bold text-look-text">{(attnW * 100).toFixed(0)}%</span>
           {/if}
         </div>
       {/each}

@@ -111,18 +111,28 @@
     ? TOTAL_YIELDS
     : 0;
   $: progressPct = Math.min(100, (yieldIndex / TOTAL_YIELDS) * 100);
+
+  // The phase tag wears its concept's colour: looking back, recalling, guessing
+  $: phaseColor =
+    state?.currentStep?.phase === 'post-attention'
+      ? { text: 'text-look-text', dot: 'bg-look' }
+      : state?.currentStep?.phase === 'post-ffn'
+      ? { text: 'text-memory-text', dot: 'bg-memory' }
+      : state?.status === 'completed'
+      ? { text: 'text-guess-text', dot: 'bg-guess' }
+      : { text: 'text-ink-secondary', dot: 'bg-ink' };
 </script>
 
 <div class="bg-white border border-hairline rounded p-3 shadow-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-200">
   <!-- Left Narrative Text -->
   <div class="flex items-start gap-3 min-w-0">
-    <div class="w-2 h-2 rounded-full bg-accent-clay mt-1 shrink-0 animate-pulse"></div>
+    <div class={`w-2 h-2 rounded-full mt-1 shrink-0 animate-pulse ${phaseColor.dot}`}></div>
 
     <div class="space-y-0.5 min-w-0">
       {#key narrative.headline}
         <div class="space-y-0.5" in:fly={{ y: 5, duration: 220 }}>
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-accent-bronze">
+            <span class={`text-[10px] font-mono font-bold uppercase tracking-wider ${phaseColor.text}`}>
               {narrative.phaseTag}
             </span>
             <span class="text-slate-300 font-bold">•</span>
@@ -136,7 +146,7 @@
             {#if mathNote}
               <button
                 on:click={() => (showMath = !showMath)}
-                class="ml-1.5 text-[9px] font-mono font-bold uppercase tracking-wider text-accent-bronze hover:text-ink border border-amber-300 hover:border-ink rounded px-1 py-px align-middle transition-colors"
+                class="ml-1.5 text-[9px] font-mono font-bold uppercase tracking-wider text-ink-secondary hover:text-ink border border-hairline-bright hover:border-ink rounded px-1 py-px align-middle transition-colors"
               >
                 {showMath ? 'hide math' : 'math ▸'}
               </button>
@@ -175,7 +185,7 @@
       </div>
       <div class="h-1 w-full bg-canvas-elevated border border-hairline rounded-full overflow-hidden">
         <div
-          class="h-full bg-accent-clay transition-all duration-300 ease-out"
+          class="h-full bg-ink transition-all duration-300 ease-out"
           style={`width: ${progressPct}%`}
         ></div>
       </div>

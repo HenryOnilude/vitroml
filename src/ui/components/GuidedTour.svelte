@@ -87,7 +87,7 @@
       <!-- Header -->
       <div class="flex items-center justify-between px-4 py-3 border-b border-hairline">
         <div class="flex items-center gap-2">
-          <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center font-mono">
+          <span class="w-6 h-6 rounded-full bg-canvas-elevated text-ink text-xs font-bold flex items-center justify-center font-mono">
             {current + 1}
           </span>
           <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-ink-muted">
@@ -115,8 +115,8 @@
             <svg viewBox="0 0 320 80" class="w-full max-w-[280px]">
               <rect x="10" y="28" width="52" height="24" rx="4" fill="#1e293b" />
               <text x="36" y="44" text-anchor="middle" fill="white" font-size="10" font-family="monospace">"Once"</text>
-              <path d="M62 40 L78 40" stroke="#d97706" stroke-width="2" />
-              <polygon points="78,36 78,44 86,40" fill="#d97706" />
+              <path d="M62 40 L78 40" stroke="#4b4e56" stroke-width="2" />
+              <polygon points="78,36 78,44 86,40" fill="#4b4e56" />
               {#each Array(8) as _, i}
                 <rect
                   x={86 + i * 26}
@@ -137,10 +137,10 @@
               <text x="30" y="44" text-anchor="middle" fill="white" font-size="9" font-family="sans-serif">The</text>
               <rect x="60" y="28" width="52" height="24" rx="4" fill="#334155" />
               <text x="86" y="44" text-anchor="middle" fill="white" font-size="9" font-family="sans-serif">little</text>
-              <rect x="122" y="28" width="42" height="24" rx="4" fill="#d97706" />
+              <rect x="122" y="28" width="42" height="24" rx="4" fill="#111215" />
               <text x="143" y="44" text-anchor="middle" fill="white" font-size="9" font-family="sans-serif">girl</text>
-              <path d="M143 40 C 143 15, 30 15, 30 28" fill="none" stroke="#d97706" stroke-width="2" opacity="0.7" />
-              <path d="M143 40 C 143 20, 86 20, 86 28" fill="none" stroke="#d97706" stroke-width="1.5" opacity="0.4" />
+              <path d="M143 40 C 143 15, 30 15, 30 28" fill="none" stroke="#0072B2" stroke-width="2" opacity="0.85" />
+              <path d="M143 40 C 143 20, 86 20, 86 28" fill="none" stroke="#0072B2" stroke-width="1.5" opacity="0.5" />
               <text x="160" y="70" text-anchor="middle" fill="#64748b" font-size="8" font-family="sans-serif">Head looks back to earlier words</text>
             </svg>
           {:else if current === 2}
@@ -149,7 +149,7 @@
               {#each Array(8) as _, i}
                 <rect x={20 + i * 36} y="30" width="28" height="20" rx="2" fill="#475569" opacity={0.4 + i * 0.06} />
               {/each}
-              <path d="M20 60 L300 60" stroke="#d97706" stroke-width="2" stroke-dasharray="4,3" />
+              <path d="M20 60 L300 60" stroke="#4b4e56" stroke-width="2" stroke-dasharray="4,3" />
               <text x="160" y="75" text-anchor="middle" fill="#64748b" font-size="8" font-family="sans-serif">Learned patterns mixed into the numbers</text>
             </svg>
           {:else if current === 3}
@@ -158,8 +158,8 @@
               {#each Array(8) as _, i}
                 <rect x={20 + i * 36} y="25" width="28" height="24" rx="2" fill="#475569" opacity={0.4 + i * 0.06} />
               {/each}
-              <path d="M300 37 L310 37" stroke="#d97706" stroke-width="2" />
-              <polygon points="310,33 310,41 318,37" fill="#d97706" />
+              <path d="M300 37 L310 37" stroke="#4b4e56" stroke-width="2" />
+              <polygon points="310,33 310,41 318,37" fill="#4b4e56" />
               <rect x="200" y="55" width="80" height="20" rx="4" fill="#1e293b" />
               <text x="240" y="68" text-anchor="middle" fill="white" font-size="10" font-family="sans-serif">"with" (13%)</text>
               <text x="160" y="15" text-anchor="middle" fill="#64748b" font-size="8" font-family="sans-serif">Scored against 32,000 words</text>
@@ -168,7 +168,7 @@
             <!-- Head ablation -->
             <svg viewBox="0 0 320 80" class="w-full max-w-[280px]">
               {#each Array(6) as _, i}
-                <rect x={30 + i * 46} y="20" width="36" height="36" rx="4" fill={i === 1 ? '#b91c1c' : '#334155'} opacity={i === 1 ? 0.9 : 0.6} />
+                <rect x={30 + i * 46} y="20" width="36" height="36" rx="4" fill={i === 1 ? '#aa4b00' : '#334155'} opacity={i === 1 ? 0.9 : 0.6} />
                 <text x={48 + i * 46} y="42" text-anchor="middle" fill="white" font-size="9" font-family="monospace">H{i}</text>
               {/each}
               <line x1="66" y1="20" x2="102" y2="56" stroke="white" stroke-width="3" />
@@ -192,7 +192,7 @@
         </button>
         <div class="flex gap-1">
           {#each slides as _, i}
-            <span class={`w-1.5 h-1.5 rounded-full transition-colors ${i === current ? 'bg-amber-600' : 'bg-slate-300'}`}></span>
+            <span class={`w-1.5 h-1.5 rounded-full transition-colors ${i === current ? 'bg-ink' : 'bg-slate-300'}`}></span>
           {/each}
         </div>
         <button

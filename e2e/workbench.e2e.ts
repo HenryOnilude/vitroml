@@ -136,7 +136,7 @@ test.describe('workbench smoke test', () => {
     const namedHead = `L${m![1]}:H${m![2]}`;
     await next.click();
     await expect(page.getByText(`Head ${namedHead} Switched Off`)).toBeVisible();
-    await expect(page.locator('#panel-circuit-map')).toHaveClass(/ring-amber-400/);
+    await expect(page.locator('#panel-circuit-map')).toHaveClass(/ring-ink\/25/);
     await expect(page.getByText('Now try another square.')).toBeVisible();
 
     const docOverflow = await page.evaluate(
