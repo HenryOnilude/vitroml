@@ -170,26 +170,43 @@
     const lr = last.getBoundingClientRect();
     const x1 = lr.left - base.left + lr.width / 2;
     const y1 = lr.top - base.top;
-    const ranked = chipAttn
-      .slice(0, words.length - 1)
-      .map((w, i) => ({ w, i }))
-      .filter((t) => t.w >= 0.04)
-      .sort((a, b) => b.w - a.w)
-      .slice(0, 4);
-    arcs = ranked.map(({ w, i }) => {
+    // Arcs only where they stay readable: to words on the current row (drawn
+    // above it) and on the row just above (an S-curve through the gap).
+    // Words further up keep their tint and % label instead of a line
+    // that would cut through the rows between.
+    const rowH = lr.height;
+    const out: { d: string; w: number; key: string }[] = [];
+    for (const i of topChips) {
+      const w = chipAttn[i];
       const r = chipEls[i]?.getBoundingClientRect();
-      if (!r) return { d: '', w, key: `${i}` };
+      if (!r) continue;
       const x2 = r.left - base.left + r.width / 2;
       const y2 = r.top - base.top;
-      const lift = 14 + Math.min(34, Math.abs(x1 - x2) * 0.12) + Math.abs(y1 - y2) * 0.15;
-      const top = Math.min(y1, y2) - lift;
-      return {
-        d: `M ${x1} ${y1 - 2} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y2 - 2}`,
-        w,
-        key: `${i}-${w.toFixed(3)}`,
-      };
-    });
+      const rowsUp = Math.round((y1 - y2) / (rowH + 28));
+      let d = '';
+      if (rowsUp === 0) {
+        const top = y1 - (12 + Math.min(30, Math.abs(x1 - x2) * 0.1));
+        d = `M ${x1} ${y1 - 2} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y2 - 2}`;
+      } else if (rowsUp === 1) {
+        const yb = r.bottom - base.top + 2;
+        const mid = (yb + y1) / 2;
+        d = `M ${x1} ${y1 - 2} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${yb}`;
+      }
+      if (d) out.push({ d, w, key: `${i}-${w.toFixed(3)}` });
+    }
+    arcs = out;
   }
+
+  // The four words this part attends to most, as chip indices
+  $: topChips = chipAttn
+    ? chipAttn
+        .slice(0, words.length - 1)
+        .map((w, i) => ({ w, i }))
+        .filter((t) => t.w >= 0.04)
+        .sort((a, b) => b.w - a.w)
+        .slice(0, 4)
+        .map((t) => t.i)
+    : [];
 
   $: if (chipAttn || words) layoutArcs();
 
@@ -232,8 +249,7 @@
     <!-- The sentence, with the chosen part's look-back arcs drawn on it -->
     <figure class="min-w-0">
       <figcaption class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11px] font-sans text-ink-secondary">
-        <span class="stage-num">1</span>
-        <span class="font-semibold text-ink">
+                <span class="font-semibold text-ink">
           {mode === 'example' ? 'The AI wrote this story' : mode === 'empty' ? 'Your story start' : 'The story so far'}
         </span>
         {#if mode === 'example'}
@@ -251,6 +267,7 @@
           {#each arcs as a (a.key)}
             <path
               d={a.d}
+              pathLength={switchedOff ? undefined : 100}
               fill="none"
               class={`stage-arc ${switchedOff ? 'is-off' : ''}`}
               stroke-width={1.25 + a.w * 5}
@@ -271,6 +288,9 @@
               title={!isLast && chipAttn ? `${Math.round((chipAttn[i] ?? 0) * 100)}% of this part's attention` : undefined}
             >
               {w.text}
+              {#if chipAttn && !switchedOff && topChips.includes(i)}
+                <span class="stage-pct">{Math.round((chipAttn[i] ?? 0) * 100)}%</span>
+              {/if}
             </li>
           {/each}
           {#if mode !== 'empty'}
@@ -309,8 +329,7 @@
     <!-- The guess, then the experiment: switch the part off, watch the word -->
     <div class="min-w-0 flex flex-col gap-3 lg:border-l lg:border-hairline lg:pl-6">
       <div class="flex items-baseline gap-2 text-[11px] font-sans">
-        <span class="stage-num">2</span>
-        <span class="font-semibold text-ink">Its next word</span>
+                <span class="font-semibold text-ink">Its next word</span>
       </div>
 
       <div class={`stage-guess ${switchedOff && flipped ? 'is-flipped' : ''}`} aria-live="polite">
@@ -344,8 +363,7 @@
       </div>
 
       <div class="flex items-baseline gap-2 text-[11px] font-sans">
-        <span class="stage-num">3</span>
-        <span class="font-semibold text-ink">Switch one part off</span>
+                <span class="font-semibold text-ink">Switch one part off</span>
       </div>
 
       {#if mode === 'empty'}
@@ -396,18 +414,13 @@
 </div>
 
 <style>
-  .stage-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.15rem;
-    height: 1.15rem;
-    border-radius: 999px;
-    background: #111215;
-    color: #fff;
-    font: 700 10px/1 'JetBrains Mono', ui-monospace, monospace;
-    flex-shrink: 0;
-    transform: translateY(-1px);
+  .stage-pct {
+    position: absolute;
+    right: -2px;
+    top: calc(100% + 3px);
+    font: 700 9.5px/1 'JetBrains Mono', ui-monospace, monospace;
+    color: #1d4ed8;
+    pointer-events: none;
   }
   .stage-word {
     position: relative;
@@ -443,8 +456,8 @@
   }
   .stage-arc {
     stroke: #2563eb;
-    stroke-dasharray: 600;
-    stroke-dashoffset: 600;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
     animation: stage-draw 700ms ease-out forwards;
     transition: stroke 300ms, opacity 300ms;
   }
