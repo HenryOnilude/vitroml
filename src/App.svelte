@@ -109,7 +109,7 @@
     act2Hint = false;
   }
 
-  let currentPrompt = 'Once upon a time';
+  let currentPrompt = 'The little girl saw a bird';
   let highlightedTarget: 'controls' | 'circuit' | 'result' | null = null;
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
   let interventionRef: InterventionPanel | null = null;
@@ -683,7 +683,7 @@
           <WorkbenchToolbar
             {tokenizer}
             {controller}
-            promptText="Once upon a time"
+            promptText="The little girl saw a bird"
             {currentPos}
             {generatedTokens}
             highlighted={highlightedTarget === 'controls'}
