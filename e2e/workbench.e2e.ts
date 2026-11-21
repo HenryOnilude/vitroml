@@ -5,7 +5,7 @@ test.describe('workbench smoke test', () => {
   test('loads the full page: hero, controls, token tape, pipeline, panels', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByText('Execution Pipeline')).toBeVisible();
+    await expect(page.getByText('The journey of one word')).toBeVisible();
     await expect(page.getByText('Attention Field', { exact: true })).toBeVisible();
     // Act 2 starts collapsed behind the teaser card
     await expect(page.getByText('Now try breaking it')).toBeVisible();
@@ -14,7 +14,7 @@ test.describe('workbench smoke test', () => {
     // Token tape starts with the BOS chip
     await expect(page.getByText('⟨s⟩').first()).toBeVisible();
     // Narrative bar opens with the prompt's first token queued
-    await expect(page.getByText(/Token \d+ Queued at Position 0/)).toBeVisible();
+    await expect(page.getByText('The next word waits at the start')).toBeVisible();
   });
 
   test('preset chips fill the prompt and populate the token tape', async ({ page }) => {
@@ -31,13 +31,13 @@ test.describe('workbench smoke test', () => {
     await step.click();
     // After one step the QUEUED tag must be replaced by a live phase tag
     await expect(page.getByText(/QUEUED/).first()).not.toBeVisible();
-    await expect(page.getByText(/LAYER \d|ATTENTION|FFN|PREDICTION/i).first()).toBeVisible();
+    await expect(page.getByText(/Layer \d · (looking back|memory)/).first()).toBeVisible();
   });
 
   test('no critical accessibility violations', async ({ page }) => {
     await page.goto('/');
     // Wait for the app to be fully mounted before scanning
-    await expect(page.getByText('Execution Pipeline')).toBeVisible();
+    await expect(page.getByText('The journey of one word')).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     const critical = results.violations.filter((v) => v.impact === 'critical');
     expect(

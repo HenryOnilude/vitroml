@@ -781,19 +781,20 @@
           <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
           <span class="text-[10px] font-sans text-ink-muted">one word's journey through 6 layers, live</span>
         </div>
-        <NarrativeBar
-          state={$stateStore ?? null}
-          {currentToken}
-          {currentPos}
-          sampledPiece={lastSampledPiece}
-        />
-
-        <!-- 3. Hardware Model Backbone Track -->
+        <!-- 3. Hardware Model Backbone Track, captioned live by the narrative -->
         <ArchitecturePipeline
           state={$stateStore ?? null}
           {currentToken}
           inputPiece={currentInputLabel}
-        />
+        >
+          <NarrativeBar
+            slot="caption"
+            state={$stateStore ?? null}
+            {currentToken}
+            {currentPos}
+            sampledPiece={lastSampledPiece}
+          />
+        </ArchitecturePipeline>
 
         <!-- Mobile act switcher: pick one act at a time on narrow screens -->
         <div class="lg:hidden flex rounded border border-hairline overflow-hidden text-xs font-mono font-bold bg-white shadow-subtle min-h-[44px]">
