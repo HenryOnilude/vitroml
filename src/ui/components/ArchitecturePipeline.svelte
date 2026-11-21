@@ -36,46 +36,21 @@
 </script>
 
 <div class="bg-white border border-hairline rounded p-3 shadow-subtle flex flex-col gap-2.5">
-  <!-- Top Telemetry Row with High-Contrast Text -->
-  <div class="flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 text-xs font-mono min-w-0">
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-      <span class="text-ink font-serif font-bold text-[15px] tracking-tight">Execution Pipeline</span>
-      <span class="text-slate-300 font-bold">•</span>
-      <span class="text-ink-secondary font-sans font-medium text-xs">6 stops · look back, then refine, at each one</span>
-    </div>
-
-    <!-- Active State & Tensor Shape Badge -->
-    <div class="flex flex-wrap items-center gap-2 min-w-0">
-      {#if state?.currentStep}
-        <span class={`font-bold border px-2.5 py-0.5 rounded text-[11px] shadow-sm flex items-center gap-1.5 ${state.currentStep.phase === 'post-attention' ? 'bg-look-tint border-look text-look-text' : 'bg-memory-tint border-memory text-memory-text'}`}>
-          <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
-          <span>Layer {state.currentStep.layer}</span>
-          <span>/</span>
-          <span class="uppercase tracking-wider">{state.currentStep.phase === 'post-attention' ? 'Attention · 6 heads' : 'Memory · pattern recall'}</span>
-        </span>
-      {:else if isCompleted}
-        <span class="text-guess-text font-bold bg-guess-tint border border-guess-line px-2.5 py-0.5 rounded text-[11px] flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-guess"></span>
-          <span>Done · next-word scores ready</span>
-        </span>
-      {:else}
-        <span class="text-ink-secondary font-semibold text-[11px] font-mono bg-canvas-elevated px-2 py-0.5 rounded border border-hairline">
-          Ready · waiting at the start
-        </span>
-      {/if}
-    </div>
+  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+    <span class="text-ink font-serif font-bold text-[15px] tracking-tight">The journey of one word</span>
+    <span class="text-ink-secondary font-sans text-xs">6 layers · each looks back, then recalls</span>
   </div>
 
-  <p class="text-xs font-sans font-medium text-slate-900 mb-1">
-    The journey one word takes to guess the next.
-  </p>
+  <!-- Live caption (NarrativeBar) sits right above the strip it describes -->
+  <slot name="caption" />
+
   <details class="text-xs">
     <summary class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-sans font-semibold text-slate-700 hover:text-ink hover:bg-slate-100 active:bg-slate-200 px-2 py-1 rounded transition select-none">
       <span class="w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">?</span>
       <span>What's this?</span>
     </summary>
     <p class="font-sans font-medium text-slate-900 leading-relaxed mt-1.5 pl-1">
-      This strip maps the journey one word takes to guess the next word. The amber dot is that word travelling through the model. <strong>Embed</strong> gives it a starting meaning. Each layer <strong>L0 to L5</strong> looks back at earlier words (<strong>Attn</strong>), then refines what it knows (<strong>FFN</strong>). <strong>Rescale</strong> tidies the numbers, and <strong>Scores</strong> turns it into a guess. Press Step or Play and watch the dot travel.
+      This strip maps the journey one word takes to guess the next word. The dark dot is that word travelling through the model. <strong>Embed</strong> gives it a starting meaning. Each layer <strong>L0 to L5</strong> looks back at earlier words (<strong>Attn</strong>, blue), then recalls learned patterns (<strong>Memory</strong>, green). <strong>Rescale</strong> tidies the numbers, and <strong>Scores</strong> turns it into a guess. Press Step or Play and watch the dot travel.
     </p>
   </details>
 

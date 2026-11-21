@@ -14,79 +14,78 @@
     explanation: string;
   }
 
+  // Plain words to match the story picture: "part" for a head, "word" for a
+  // token, "working memory" for the residual stream (the diagram's own label).
   function getNarrative(state: ExecutionState | null): NarrativeStep {
     if (!state || state.status === 'idle') {
       return {
-        phaseTag: '01 / INITIALIZE',
-        headline: 'Token Ready at the Input',
-        explanation: `The next token waits at the model's input. Press "Step" or "Play" to watch it travel through all 6 layers.`,
+        phaseTag: 'Ready',
+        headline: 'A word waits at the start',
+        explanation: `Press Step or Play to send it through the 6 layers below.`,
       };
     }
 
     if (state.status === 'completed') {
       return {
-        phaseTag: '03 / PREDICTION',
-        headline: sampledPiece
-          ? `Model Chose "${sampledPiece}". Feeding It Back In`
-          : 'Scoring Every Possible Next Token',
+        phaseTag: 'Guess',
+        headline: sampledPiece ? `It picked "${sampledPiece}"` : 'Scoring every possible next word',
         explanation: sampledPiece
-          ? `"${sampledPiece}" had the highest score, so it becomes the next input at position ${currentPos + 1}. Press "Next token" or "Continue" to run it. The model still remembers everything before.`
-          : 'The final vector is scored against all 32,000 vocabulary tokens. The highest score wins. Press "Next token" to feed the winner back as input.',
+          ? `"${sampledPiece}" scored highest, so it becomes the next word in. Press Next token or Continue to run it. The model still remembers every word before.`
+          : 'The working memory is scored against all 32,000 words it knows. The highest score wins.',
       };
     }
 
     if (!state.currentStep) {
       return {
-        phaseTag: 'QUEUED',
-        headline: `Token ${currentToken} Queued at Position ${currentPos}`,
-        explanation: 'The model remembers every earlier token, so each attention head can look back across the full sequence. Step to push this token through the 6 layers.',
+        phaseTag: 'Ready',
+        headline: 'The next word waits at the start',
+        explanation: 'The model remembers every earlier word, so each part can look back over all of them.',
       };
     }
 
     const { layer, phase } = state.currentStep;
 
     if (phase === 'post-attention') {
+      const tag = `Layer ${layer} · looking back`;
       if (layer === 0) {
         return {
-          phaseTag: `LAYER ${layer} · ATTENTION`,
-          headline: 'Heads Gather Nearby Context',
-          explanation: `Each of the 6 heads asks "which earlier tokens matter here?" and adds its answer into the stream (x ← x + attention).`,
+          phaseTag: tag,
+          headline: 'Six parts look at the earlier words',
+          explanation: `Each of the 6 parts asks "which earlier words matter here?" and adds what it finds to the word's working memory.`,
         };
       } else if (layer < 4) {
         return {
-          phaseTag: `LAYER ${layer} · ATTENTION`,
-          headline: 'Heads Combine Earlier Words',
-          explanation: `Heads compare this token against everything before it, pulling together meaning and grammar cues from the sequence.`,
-        };
-      } else {
-        return {
-          phaseTag: `LAYER ${layer} · ATTENTION`,
-          headline: 'Heads Steer Toward an Answer',
-          explanation: `The last attention pass nudges the stream toward real vocabulary. Switching heads off here moves the final guess the most.`,
+          phaseTag: tag,
+          headline: 'Parts combine earlier words',
+          explanation: `Each part compares this word with every word before it and adds meaning and grammar clues to the working memory.`,
         };
       }
-    } else {
-      // post-ffn
-      if (layer === 0) {
-        return {
-          phaseTag: `LAYER ${layer} · MEMORY (FFN)`,
-          headline: 'First Memory Lookup',
-          explanation: `The vector expands 288 → 768 through a gated filter (SwiGLU). This is where the model starts mixing in patterns it learned during training.`,
-        };
-      } else if (layer < 4) {
-        return {
-          phaseTag: `LAYER ${layer} · MEMORY (FFN)`,
-          headline: 'Memory Lookup',
-          explanation: `These neurons work like an associative memory. They inject story patterns learned from TinyStories into the stream.`,
-        };
-      } else {
-        return {
-          phaseTag: `LAYER ${layer} · MEMORY (FFN)`,
-          headline: 'Last Refinement Pass',
-          explanation: `The final processing step. The stream now carries the model's settled guess about which word comes next.`,
-        };
-      }
+      return {
+        phaseTag: tag,
+        headline: 'Parts steer toward an answer',
+        explanation: `A late look back. What the parts add here pushes the working memory toward real next words.`,
+      };
     }
+
+    const tag = `Layer ${layer} · memory`;
+    if (layer === 0) {
+      return {
+        phaseTag: tag,
+        headline: 'First memory lookup',
+        explanation: `The word's 288 numbers are widened to 768, filtered, and squeezed back, mixing in patterns learned in training.`,
+      };
+    } else if (layer < 4) {
+      return {
+        phaseTag: tag,
+        headline: 'Memory lookup',
+        explanation: `This step recalls patterns from the children's stories the model was trained on and adds them to the working memory.`,
+      };
+    }
+    return {
+      phaseTag: tag,
+      headline: 'Final refinements',
+      explanation: `By the end of these last layers the working memory holds the model's settled guess for the next word.`,
+    };
   }
 
   // Progressive disclosure: plain explanation first, exact math on demand
@@ -100,11 +99,8 @@
 
   $: narrative = getNarrative(state);
 
-  // Narrative arc: 01 Query → 02 Latent Journey → 03 Prediction (martini-glass structure)
-  const CHAPTERS = ['Input', 'Through Layers', 'Prediction'];
   const TOTAL_YIELDS = 12;
 
-  $: chapter = !state || state.status === 'idle' ? 0 : state.status === 'completed' ? 2 : 1;
   $: yieldIndex = state?.currentStep
     ? state.currentStep.layer * 2 + (state.currentStep.phase === 'post-ffn' ? 2 : 1)
     : state?.status === 'completed'
@@ -123,30 +119,30 @@
       : { text: 'text-ink-secondary', dot: 'bg-ink' };
 </script>
 
-<div class="bg-white border border-hairline rounded p-3 shadow-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all duration-200">
-  <!-- Left Narrative Text -->
-  <div class="flex items-start gap-3 min-w-0">
-    <div class={`w-2 h-2 rounded-full mt-1 shrink-0 animate-pulse ${phaseColor.dot}`}></div>
+<!-- Caption for the pipeline diagram it sits inside: one coloured phase tag
+     (blue = looking back, green = memory, amber = guess) and one step counter. -->
+<div class="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-6">
+  <div class="flex items-start gap-2.5 min-w-0">
+    <div class={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${phaseColor.dot}`}></div>
 
-    <div class="space-y-0.5 min-w-0">
+    <div class="min-w-0" aria-live="polite">
       {#key narrative.headline}
         <div class="space-y-0.5" in:fly={{ y: 5, duration: 220 }}>
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-            <span class={`text-[10px] font-mono font-bold uppercase tracking-wider ${phaseColor.text}`}>
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+            <span class={`text-xs font-sans font-semibold ${phaseColor.text}`}>
               {narrative.phaseTag}
             </span>
-            <span class="text-slate-300 font-bold">•</span>
             <span class="text-[15px] font-bold text-ink tracking-tight font-serif">
               {narrative.headline}
             </span>
           </div>
 
-          <p class="text-xs text-ink leading-relaxed font-sans font-medium max-w-4xl">
+          <p class="text-[13px] text-ink leading-relaxed font-sans max-w-3xl">
             {narrative.explanation}
             {#if mathNote}
               <button
                 on:click={() => (showMath = !showMath)}
-                class="ml-1.5 text-[9px] font-mono font-bold uppercase tracking-wider text-ink-secondary hover:text-ink border border-hairline-bright hover:border-ink rounded px-1 py-px align-middle transition-colors"
+                class="ml-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-ink-secondary hover:text-ink border border-hairline-bright hover:border-ink rounded px-1 py-px align-middle transition-colors"
               >
                 {showMath ? 'hide math' : 'math ▸'}
               </button>
@@ -154,7 +150,7 @@
           </p>
 
           {#if showMath && mathNote}
-            <p class="text-[10px] font-mono text-ink-secondary leading-relaxed max-w-4xl pt-0.5 border-t border-dashed border-hairline mt-0.5">
+            <p class="text-[11px] font-mono text-ink-secondary leading-relaxed max-w-3xl pt-0.5 border-t border-dashed border-hairline mt-0.5">
               {mathNote}
             </p>
           {/if}
@@ -163,32 +159,14 @@
     </div>
   </div>
 
-  <!-- Right: Chapter arc + forward-pass progress -->
-  <div class="shrink-0 flex flex-col items-end gap-1.5 self-stretch justify-center min-w-[190px]">
-    <div class="flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider">
-      {#each CHAPTERS as ch, i}
-        <span class={`transition-colors duration-200 ${
-          i === chapter ? 'text-ink' : i < chapter ? 'text-ink-secondary' : 'text-ink-muted'
-        }`}>
-          {String(i + 1).padStart(2, '0')} {ch}
-        </span>
-        {#if i < CHAPTERS.length - 1}
-          <span class="text-hairline-bright mx-0.5">→</span>
-        {/if}
-      {/each}
+  <!-- One progress indicator: 12 stops = 6 layers × (look back, memory) -->
+  <div class="shrink-0 w-full sm:w-40 pt-1">
+    <div class="flex items-center justify-between text-[11px] font-sans text-ink-secondary mb-1">
+      <span>Step</span>
+      <span class="font-mono text-ink">{yieldIndex} of {TOTAL_YIELDS}</span>
     </div>
-
-    <div class="w-full">
-      <div class="flex items-center justify-between text-[9px] font-mono font-bold text-ink-muted mb-0.5">
-        <span>FORWARD PASS</span>
-        <span class="text-ink-secondary">{yieldIndex} / {TOTAL_YIELDS}</span>
-      </div>
-      <div class="h-1 w-full bg-canvas-elevated border border-hairline rounded-full overflow-hidden">
-        <div
-          class="h-full bg-ink transition-all duration-300 ease-out"
-          style={`width: ${progressPct}%`}
-        ></div>
-      </div>
+    <div class="h-1 w-full bg-canvas-elevated rounded-full overflow-hidden">
+      <div class={`h-full transition-all duration-300 ease-out ${phaseColor.dot}`} style={`width: ${progressPct}%`}></div>
     </div>
   </div>
 </div>
