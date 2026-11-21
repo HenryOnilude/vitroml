@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import type { ExecutionState } from '../../bridge/controller';
 
   export let state: ExecutionState | null = null;
@@ -12,24 +13,36 @@
   $: isCompleted = state?.status === 'completed';
   $: isIdle = state?.status === 'idle' || !state;
 
-  function isStepActive(layer: number, phase: 'post-attention' | 'post-ffn'): boolean {
-    if (!state?.currentStep) return false;
-    return currentLayer === layer && currentPhase === phase;
+  // Where-you-are marker: measured from the active box/pill so it sits
+  // exactly above it, in a gap above the boxes (it never covers a label).
+  let bus: HTMLDivElement | null = null;
+  let markerX: number | null = null;
+  async function placeMarker() {
+    await tick();
+    if (!bus) return;
+    const key = isCompleted
+      ? 'scores'
+      : !state?.currentStep
+      ? 'input'
+      : `L${currentLayer}-${currentPhase === 'post-ffn' ? 'ffn' : 'attn'}`;
+    const el = bus.querySelector(`[data-node="${key}"]`);
+    if (!el) return;
+    const b = bus.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    markerX = r.left - b.left + bus.scrollLeft + r.width / 2;
+    // On narrow screens the strip scrolls sideways: keep the active stop in
+    // view (scrolls the strip only, never the page).
+    const left = r.left - b.left;
+    if (left < 0 || left + r.width > b.width) {
+      bus.scrollTo({ left: markerX - bus.clientWidth / 2, behavior: 'smooth' });
+    }
   }
-
-  function isLayerPast(layer: number): boolean {
-    if (isCompleted) return true;
-    if (!state?.currentStep) return false;
-    return layer < currentLayer;
-  }
-
-  // Token-centric flow: the data packet's fractional position along the bus.
-  // Node indices: Input=0, Embed=1, L0..L5=2..7, Norm=8, Logits=9
-  $: packetFrac = isCompleted
-    ? 1
-    : isIdle
-    ? 0
-    : (2 + currentLayer) / 9;
+  $: state, placeMarker();
+  onMount(() => {
+    const ro = new ResizeObserver(() => placeMarker());
+    if (bus) ro.observe(bus);
+    return () => ro.disconnect();
+  });
   $: isRunning = state?.status === 'running';
   $: attnOn = currentPhase === 'post-attention' && !isCompleted;
   $: ffnOn = currentPhase === 'post-ffn' && !isCompleted;
@@ -55,14 +68,15 @@
   </details>
 
   <!-- Sleek Continuous Architectural Bus -->
-  <div class="relative flex items-center justify-between bg-canvas-elevated border border-hairline rounded p-2 overflow-x-auto scrollbar-none gap-2">
+  <div bind:this={bus} class="relative flex items-center justify-between bg-canvas-elevated border border-hairline rounded p-2 pt-5 overflow-x-auto scrollbar-none gap-2">
     <!-- Continuous horizontal guide line through all nodes -->
-    <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-[1px] bg-slate-300 z-0"></div>
+    <div class="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-[1px] bg-slate-300 z-0" style="margin-top: 6px"></div>
 
     <!-- Traveling data packet: the token embedding moving through the network -->
     <div
-      class="absolute top-1/2 z-20 -translate-y-1/2 -translate-x-1/2 pointer-events-none transition-[left] duration-500 ease-out"
-      style={`left: calc(1.5rem + (100% - 3rem) * ${packetFrac})`}
+      class="absolute top-[10px] z-20 -translate-y-1/2 -translate-x-1/2 pointer-events-none transition-[left] duration-500 ease-out"
+      style={`left: ${markerX ?? 24}px`}
+      aria-hidden="true"
     >
       <span class={`relative block w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
         isCompleted ? 'bg-ink' : isIdle ? 'bg-ink animate-packet-idle' : 'bg-ink'
@@ -75,6 +89,7 @@
 
     <!-- 1. Input Token Node -->
     <div
+      data-node="input"
       class="relative z-10 flex flex-col items-center gap-1 bg-white border border-slate-300 px-3 py-1 rounded shadow-subtle shrink-0"
       title={`Token ID ${currentToken}`}
     >
@@ -100,9 +115,11 @@
     <!-- 3. The 6 Transformer Layers (Discrete High-Tech Nodes) -->
     {#each LAYERS as layer}
       {@const isLayerActive = currentLayer === layer && !isCompleted}
-      {@const isPast = isLayerPast(layer)}
-      {@const attnActive = isStepActive(layer, 'post-attention')}
-      {@const ffnActive = isStepActive(layer, 'post-ffn')}
+      <!-- Inline on purpose: Svelte only re-runs {@const} when a variable named
+           in it changes, so calling a helper that reads state never updated. -->
+      {@const isPast = isCompleted || (!!state?.currentStep && layer < currentLayer)}
+      {@const attnActive = !!state?.currentStep && currentLayer === layer && currentPhase === 'post-attention'}
+      {@const ffnActive = !!state?.currentStep && currentLayer === layer && currentPhase === 'post-ffn'}
 
       <div
         title={`Layer ${layer}: attention (which tokens to look at) then FFN (memory lookup)`}
@@ -117,6 +134,7 @@
 
         <!-- Attention sub-phase pill -->
         <span
+          data-node={`L${layer}-attn`}
           title="Attention: heads decide which earlier tokens to look at"
           class={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all duration-150 ${
           attnActive
@@ -130,6 +148,7 @@
 
         <!-- Memory sub-phase pill -->
         <span
+          data-node={`L${layer}-ffn`}
           title="Memory (FFN): the model's memory lookup. It mixes in learned story patterns"
           class={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all duration-150 ${
           ffnActive
@@ -157,6 +176,7 @@
 
     <!-- 5. Logits Output Projection Node -->
     <div
+      data-node="scores"
       title="Scores: every vocabulary token gets a score. The highest is the model's guess for the next word"
       class={`relative z-10 flex flex-col items-center gap-1 px-3 py-1 rounded border text-xs font-mono transition-all duration-150 shrink-0 ${
       isCompleted
