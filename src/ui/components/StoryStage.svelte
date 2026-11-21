@@ -29,6 +29,12 @@
   export let mode: 'example' | 'live' | 'empty' = 'live';
   /** true while the model is writing; heavy work waits until it stops */
   export let busy: boolean = false;
+
+  // Hold the picture's height while it is busy, so pressing Play doesn't
+  // shrink it and pull the rest of the page upward under the reader.
+  let rootH = 0;
+  let lockH = 0;
+  $: if (!busy && rootH) lockH = rootH;
   export let scanProgress: { done: number; total: number } | null = null;
   export let baseline: { key: string; logits: Float32Array } | null = null;
   /** contrasting experiments the visitor can pick (flips / less sure / nothing) */
@@ -323,7 +329,7 @@
   $: topBeforeId = comp ? comp.baselineTop.tokenId : -1;
 </script>
 
-<div class="story-stage" data-testid="story-stage">
+<div class="story-stage" data-testid="story-stage" bind:clientHeight={rootH} style={busy && lockH ? `min-height:${lockH}px` : undefined}>
   {#if experiments.length}
     <div class="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
       <span class="text-[13px] font-sans font-semibold text-ink shrink-0">Try three experiments:</span>
