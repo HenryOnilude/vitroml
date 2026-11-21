@@ -95,16 +95,12 @@
   let act2Hint = false;
   let seenFirstComplete = false;
   let showTryAnother = false;
-  let runFromStage = false;
   $: if ($stateStore?.status === 'completed' && !seenFirstComplete) {
     seenFirstComplete = true;
     if (!act2Open) {
       act2Hint = true;
-      // Runs started from the story picture keep the reader on the picture;
-      // only the toolbar's Play (which sits beside the teaser) scrolls to it.
-      if (!runFromStage) tick().then(() => {
-        document.getElementById('panel-act2-teaser')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+      // No auto-scroll: jumping the page mid-run took readers away from what
+      // they were watching. The highlighted teaser is the cue instead.
     }
   }
   function openAct2() {
@@ -312,7 +308,6 @@
 
   function handleStagePlay() {
     if (!controller) return;
-    runFromStage = true;
     // Keep the experiment's part when the example turns into a live run
     if (stage.mode === 'example' && stage.head) userPick = stage.head;
     transportPlay(controller, $stateStore?.status, (event, detail) => {
