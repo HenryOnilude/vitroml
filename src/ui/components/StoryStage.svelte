@@ -30,11 +30,13 @@
   /** true while the model is writing; heavy work waits until it stops */
   export let busy: boolean = false;
 
-  // Hold the picture's height while it is busy, so pressing Play doesn't
-  // shrink it and pull the rest of the page upward under the reader.
-  let rootH = 0;
+  // Height hold: the picture may grow at once, but only shrinks after its
+  // content has stayed smaller for a moment with nothing writing/measuring.
+  // Otherwise every prompt or part change empties it for ~1s and the whole
+  // page below jumps up and back.
+  let innerH = 0;
   let lockH = 0;
-  $: if (!busy && rootH) lockH = rootH;
+  let shrinkTimer: ReturnType<typeof setTimeout> | null = null;
   export let scanProgress: { done: number; total: number } | null = null;
   export let baseline: { key: string; logits: Float32Array } | null = null;
   /** contrasting experiments the visitor can pick (flips / less sure / nothing) */
@@ -327,9 +329,20 @@
   $: maxP = Math.max(0.01, ...candidates.map((r) => Math.max(r.before, r.after ?? 0)));
   $: topAfterId = comp ? comp.ablatedTop.tokenId : -1;
   $: topBeforeId = comp ? comp.baselineTop.tokenId : -1;
+  $: holding = busy || loading;
+  $: {
+    if (shrinkTimer) clearTimeout(shrinkTimer);
+    if (innerH > lockH) lockH = innerH;
+    else if (innerH && innerH < lockH && !holding) {
+      shrinkTimer = setTimeout(() => (lockH = innerH), 300);
+    }
+  }
 </script>
 
-<div class="story-stage" data-testid="story-stage" bind:clientHeight={rootH} style={busy && lockH ? `min-height:${lockH}px` : undefined}>
+<!-- overflow-anchor:none: the browser must not anchor scrolling to words in
+     here; when they re-render it scrolled the whole page by hundreds of px. -->
+<div class="story-stage" data-testid="story-stage" style={`overflow-anchor:none;${lockH ? `min-height:${lockH}px` : ''}`}>
+<div bind:clientHeight={innerH}>
   {#if experiments.length}
     <div class="mb-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
       <span class="text-[13px] font-sans font-semibold text-ink shrink-0">Try three experiments:</span>
@@ -537,6 +550,7 @@
       {/if}
     </div>
   {/if}
+</div>
 </div>
 
 <style>
