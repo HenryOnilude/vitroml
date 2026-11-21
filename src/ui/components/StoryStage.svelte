@@ -31,7 +31,7 @@
   export let busy: boolean = false;
 
   // Height hold: the picture may grow at once, but only shrinks after its
-  // content has stayed smaller for a moment with nothing writing/measuring.
+  // content has stayed smaller for a moment with nothing being measured.
   // Otherwise every prompt or part change empties it for ~1s and the whole
   // page below jumps up and back.
   let innerH = 0;
@@ -247,7 +247,9 @@
   let ro: ResizeObserver | null = null;
   onMount(() => {
     ro = new ResizeObserver(() => layoutArcs());
-    if (wrap) ro.observe(wrap);
+    // border-box: the space above the words animates (padding), and the
+    // lines must follow the words while it does
+    if (wrap) ro.observe(wrap, { box: 'border-box' });
   });
   onDestroy(() => {
     ticket++;
@@ -329,7 +331,9 @@
   $: maxP = Math.max(0.01, ...candidates.map((r) => Math.max(r.before, r.after ?? 0)));
   $: topAfterId = comp ? comp.ablatedTop.tokenId : -1;
   $: topBeforeId = comp ? comp.baselineTop.tokenId : -1;
-  $: holding = busy || loading;
+  // Only the ~1s re-measure after a prompt/experiment change is held; while
+  // the AI writes, the picture fits its content (no blank band).
+  $: holding = loading;
   $: {
     if (shrinkTimer) clearTimeout(shrinkTimer);
     if (innerH > lockH) lockH = innerH;
@@ -372,7 +376,7 @@
         {/if}
       </figcaption>
 
-      <div bind:this={wrap} class={`stage-sentence scale-${scale} relative mt-1 pb-1`}>
+      <div bind:this={wrap} class={`stage-sentence scale-${scale} ${topChips.length ? 'has-arcs' : ''} relative mt-1 pb-1`}>
         <svg
           class="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
           viewBox={`0 0 ${box.w || 1} ${box.h || 1}`}
@@ -555,9 +559,13 @@
 
 <style>
   /* Sentence scale: everything is in em, so one font-size sizes the picture */
-  .stage-sentence { font-size: clamp(15px, 1.4vw, 19px); padding-top: 2.6em; }
+  /* Room above the words for the attention lines, only when lines are drawn */
+  .stage-sentence { font-size: clamp(15px, 1.4vw, 19px); padding-top: 0.5em; transition: padding-top 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .stage-sentence.has-arcs { padding-top: 2.6em; }
   .stage-sentence.scale-lg { font-size: clamp(16px, 1.9vw, 25px); }
-  .stage-sentence.scale-xl { font-size: clamp(18px, 2.6vw, 34px); padding-top: 3em; }
+  .stage-sentence.scale-xl { font-size: clamp(18px, 2.6vw, 34px); }
+  .stage-sentence.scale-xl.has-arcs { padding-top: 3em; }
+  @media (prefers-reduced-motion: reduce) { .stage-sentence { transition: none; } }
   .stage-words { column-gap: 0.3em; row-gap: 2em; }
   .stage-pct {
     position: absolute;
