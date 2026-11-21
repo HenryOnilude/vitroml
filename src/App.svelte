@@ -940,15 +940,15 @@
               <h3 class="font-bold text-ink mb-0.5">What it is</h3>
               <p>
                 Vitro is a workbench that runs a tiny language model live on this page and lets you
-                take it apart. Press Play and watch the model build a story one word at a time —
-                then switch off individual attention heads and measure exactly what each one was
+                take it apart. Press Play and watch the model build a story one word at a time.
+                Then switch off individual attention heads and measure exactly what each one was
                 doing.
               </p>
             </div>
             <div>
               <h3 class="font-bold text-ink mb-0.5">How it works</h3>
               <p>
-                The model is <strong>stories15M</strong> — roughly 15.2 million parameters, 6 layers
+                The model is <strong>stories15M</strong>, with roughly 15.2 million parameters, 6 layers
                 with 6 attention heads each, a 288-dimensional working vector, and a 32,000-token
                 vocabulary. A TypeScript port of its forward pass runs entirely in your browser on
                 typed arrays; after the one-time ~58&nbsp;MB download, no computation touches a server.
@@ -956,7 +956,7 @@
               <p class="mt-1.5">
                 "Switching off" a head is <strong>zero ablation</strong>: the head's 48-dimensional
                 output slice is set to zero at the attention block's output, before the output
-                projection — at every position of the story so far — and the whole forward pass is
+                projection, at every position of the story so far. Then the whole forward pass is
                 re-run. The difference between the two runs is what that head was contributing.
               </p>
             </div>
@@ -978,7 +978,7 @@
                 measured importance can be understated.
               </p>
               <p class="mt-1.5">
-                A word flip at a close call — where the top word's lead was small to begin with —
+                A word flip at a close call, where the top word's lead was small to begin with,
                 is weaker evidence than a flip at a position where the model was confident.
               </p>
               <p class="mt-1.5">
@@ -1004,7 +1004,7 @@
             </div>
             <div>
               <dt class="font-semibold text-slate-900">Working Vector <span class="font-mono font-normal text-ink-muted">→ residual stream</span></dt>
-              <dd class="text-slate-700">The 288 numbers every layer reads from and writes back into — the running state of the guess.</dd>
+              <dd class="text-slate-700">The 288 numbers every layer reads from and writes back into. It is the running state of the guess.</dd>
             </div>
             <div>
               <dt class="font-semibold text-slate-900">Attention Field <span class="font-mono font-normal text-ink-muted">→ attention weights</span></dt>
@@ -1024,7 +1024,7 @@
             </div>
             <div>
               <dt class="font-semibold text-slate-900">Score / confidence <span class="font-mono font-normal text-ink-muted">→ logits / probabilities</span></dt>
-              <dd class="text-slate-700">Logits are the raw pre-softmax scores for all 32,000 words; probabilities are those scores normalized to 0–100%.</dd>
+              <dd class="text-slate-700">Logits are the raw pre-softmax scores for all 32,000 words; probabilities are those scores normalized to 0 to 100%.</dd>
             </div>
           </dl>
         </div>

@@ -614,7 +614,7 @@
           {/if}
           <span
             class="text-ink-muted cursor-help border-b border-dotted border-ink-muted"
-            title="Exact: these contributions plus a norm-rescale term sum to the real change in this logit difference. Not proven: that each contributor caused the change — switching the head off tests it."
+            title="Exact: these contributions plus a norm-rescale term sum to the real change in this logit difference. Not proven: that each contributor caused the change. Switching the head off tests it."
           >exact.</span>
         </p>
       {/if}
