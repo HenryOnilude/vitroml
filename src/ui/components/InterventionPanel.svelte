@@ -269,14 +269,14 @@
           <span class="text-ink">
             With <strong class="font-mono">L{selectedLayer}:H{selectedHead}</strong> off,
             {#if comparisonResult.predictionFlipped}
-              the word changes from <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
-              to <strong class="font-mono" title={afterPrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if afterPrefix}<span class="text-ink-muted">{afterPrefix}</span>{/if}{comparisonResult.ablatedTop.tokenPiece.trim()}"</strong>.
+              the word changes from <strong class="font-mono" title={beforePrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
+              to <strong class="font-mono" title={afterPrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if afterPrefix}<span class="text-ink-muted">{afterPrefix}</span>{/if}{comparisonResult.ablatedTop.tokenPiece.trim()}"</strong>.
             {:else if marginDrop > 0.05}
-              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
-              — the word stays the same, but its lead over the next word shrinks
+              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
+              The word stays the same, but its lead over the next word shrinks
               ({comparisonResult.baselineMargin.toFixed(1)} → {comparisonResult.ablatedMargin.toFixed(1)}).
             {:else}
-              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
+              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
               {#if scoreDrop > 0.05}
                 The top word's score falls by {scoreDrop.toFixed(1)}, but its lead over the next word does not shrink
               {:else if scoreDrop < -0.05}
@@ -310,7 +310,7 @@
           {#each comparisonResult.top3Pairs as pair}
             <div class="space-y-0.5">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="font-sans font-bold text-ink" title={piecePrefix(pair.tokenPiece, comparisonResult.testedPiece) ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}<span class="text-ink-muted">{piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}</span>{/if}{pair.tokenPiece.trim()}"</span>
+                <span class="font-sans font-bold text-ink" title={piecePrefix(pair.tokenPiece, comparisonResult.testedPiece) ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}<span class="text-ink-muted">{piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}</span>{/if}{pair.tokenPiece.trim()}"</span>
                 <span class="font-mono text-[10px] text-ink-muted">{fmtPct(pair.baselineProb, pair.ablatedProb - pair.baselineProb)} → {fmtPct(pair.ablatedProb, pair.ablatedProb - pair.baselineProb)}</span>
               </div>
               <div class="h-1.5 bg-canvas-elevated rounded-full overflow-hidden">
@@ -339,7 +339,7 @@
 
             <div
               class="bg-canvas-elevated border border-hairline rounded p-1.5"
-              title="Lead the top word held over the runner-up, before → after (pre-softmax logits) — the metric that ranks heads on the Circuit Map"
+              title="Lead the top word held over the runner-up, before → after (pre-softmax logits). This is the metric that ranks heads on the Circuit Map"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Margin</div>
               <div class="text-base font-bold text-ink mt-0.5">
@@ -392,7 +392,7 @@
         <!-- Method note: what this measurement does and does not claim -->
         <p class="mt-2.5 pt-2 border-t border-hairline text-[10px] font-sans text-ink-muted leading-snug">
           Method: the head is switched off by zeroing its output (<span class="font-mono">zero ablation</span>)
-          on this prompt only. This shows the head's sensitivity for this exact context — it can push
+          on this prompt only. This shows the head's sensitivity for this exact context. It can push
           activations outside the training distribution, and it may understate a head's importance
           because later layers can compensate.
         </p>

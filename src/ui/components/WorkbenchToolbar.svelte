@@ -112,7 +112,7 @@
       // fit the context window, and silently cutting the prompt would feed
       // the model something other than what the user typed. The last valid
       // prompt stays active until the text fits again.
-      promptError = `Prompt too long — ${ids.length} word pieces, max is ${maxPromptTokens}. The model's memory must also hold the story it writes.`;
+      promptError = `Prompt too long: ${ids.length} word pieces, max is ${maxPromptTokens}. The model's memory must also hold the story it writes.`;
     } else {
       promptError = null;
       tokenItems = ids.map((id, index) => {

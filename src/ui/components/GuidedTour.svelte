@@ -40,7 +40,7 @@
     {
       id: 5,
       title: 'You can turn a head off',
-      caption: 'Switching one head off removes its 48 numbers from the working memory. Watch how the guess changes — that\'s what the head was contributing.',
+      caption: 'Switching one head off removes its 48 numbers from the working memory. Watch how the guess changes. That\'s what the head was contributing.',
       techNote: 'Technical: zero-ablation of head output before W₀ projection (causal intervention).',
     },
   ];
