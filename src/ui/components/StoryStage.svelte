@@ -5,6 +5,7 @@
   // Read-only over the engine: it replays the sequence with a capture hook and
   // calls the existing comparison helper. No model or scoring code lives here.
   import { createEventDispatcher, onDestroy, onMount, tick } from 'svelte';
+  import { fade, fly } from 'svelte/transition';
   import type { ModelConfig, ModelWeights } from '../../engine/model';
   import type { Tokenizer } from '../../engine/tokenizer';
   import { HookRegistry } from '../../engine/hooks';
@@ -41,6 +42,16 @@
 
   let switchedOff = false;
   $: resetToken, (switchedOff = false);
+
+  // Staged switch-off, about 0.8 s in all (Heer & Robertson: transitions near
+  // 1 s; take things away before adding): the part's lines fade first
+  // (CSS, 0–220 ms), the candidate bars reweight together (CSS, 200–560 ms),
+  // then the new word lands (480–760 ms) and the explanation follows.
+  // Reduced-motion users get the end state at once.
+  const reduceMotion =
+    typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const WORD_IN = reduceMotion ? { duration: 0 } : { y: 10, duration: 280, delay: 480 };
+  const NOTE_IN = reduceMotion ? { duration: 0 } : { duration: 220, delay: 620 };
 
   // ── words on the page ────────────────────────────────────────────────
   // Sub-word pieces ("L" + "ily", "play" + ".") are merged into one chip for
@@ -380,7 +391,7 @@
           {/each}
           {#if mode !== 'empty'}
             <li class="stage-word is-next" aria-label="next word">
-              {#if busy}…{:else if comp}{switchedOff && after ? after.trim() : before?.trim()}{:else}?{/if}
+              {#if busy}…{:else if comp}{#key switchedOff}<span in:fade={NOTE_IN.duration ? { duration: 200, delay: 480 } : { duration: 0 }}>{switchedOff && after ? after.trim() : before?.trim()}</span>{/key}{:else}?{/if}
             </li>
           {/if}
         </ol>
@@ -423,13 +434,15 @@
         {:else if busy}
           <span class="text-ink-muted text-sm font-sans">Writing…</span>
         {:else if comp && before}
-          {#if switchedOff && flipped && after}
-            <span class="stage-word-big is-struck">{before.trim()}</span>
-            <span class="text-ink-muted text-lg" aria-hidden="true">→</span>
-            <span class="stage-word-big is-new">{after.trim()}</span>
-          {:else}
-            <span class="stage-word-big">{(switchedOff && after ? after : before).trim()}</span>
-          {/if}
+          <!-- The original word never leaves: it is struck through once the bars
+               have moved, then the new word lands beside it -->
+          <span class="stage-word-row">
+            <span class={`stage-word-big ${switchedOff && flipped ? 'is-struck' : ''}`}>{before.trim()}</span>
+            {#if switchedOff && flipped && after}
+              <span class="text-ink-muted text-lg" aria-hidden="true" in:fade={NOTE_IN.duration ? { duration: 200, delay: 420 } : { duration: 0 }}>→</span>
+              <span class="stage-word-big is-new" in:fly={WORD_IN}>{after.trim()}</span>
+            {/if}
+          </span>
           <ol class="stage-cands" aria-label="Top candidate words">
             {#each candidates as r (r.id)}
               {@const isTop = switchedOff ? r.id === topAfterId : r.id === topBeforeId}
@@ -497,7 +510,8 @@
   <!-- What it means, then the obvious next step -->
   {#if comp && !busy && mode !== 'empty'}
     <div class="mt-4 pt-3 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <p class="text-sm font-sans text-ink leading-snug max-w-2xl">
+      {#key switchedOff}
+      <p class="text-sm font-sans text-ink leading-snug max-w-2xl" in:fade={NOTE_IN}>
         {#if !switchedOff}
           Switch the part off to see if the AI's next word depends on it.
         {:else if flipped}
@@ -509,6 +523,7 @@
           The word stays {quote(before ?? '')}, but the AI is less sure of it, so this part was backing that choice.
         {/if}
       </p>
+      {/key}
       {#if mode === 'example'}
         <button type="button" class="stage-cta shrink-0" on:click={() => dispatch('play')}>▶ Watch it write this live</button>
       {:else}
@@ -569,7 +584,9 @@
     stroke-dasharray: 100;
     stroke-dashoffset: 100;
     animation: stage-draw 700ms ease-out forwards;
-    transition: stroke 300ms, opacity 300ms;
+  }
+  .stage-arc {
+    transition: stroke 220ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   .stage-arc.is-off {
     stroke: #D55E00;
@@ -601,7 +618,7 @@
     background: #fdf3dc;
     border: 1px solid #ecc977;
     min-height: 6.5rem;
-    transition: background-color 300ms, border-color 300ms;
+    transition: background-color 280ms ease 480ms, border-color 280ms ease 480ms;
   }
   .stage-guess.is-flipped {
     background: #fbeee6;
@@ -611,6 +628,9 @@
     font: 800 3.1rem/1 'Fraunces', Georgia, serif;
     letter-spacing: -0.02em;
     color: #111215;
+  }
+  .stage-word-big {
+    transition: font-size 240ms ease 300ms, color 240ms ease 300ms;
   }
   .stage-word-big.is-struck {
     font-size: 1.9rem;
@@ -661,7 +681,7 @@
   }
   .stage-cand-bar {
     background: #ac7700;
-    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms;
+    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1) 200ms, background-color 200ms ease 200ms;
   }
   .stage-cand-bar.is-off {
     background: #D55E00;
@@ -810,7 +830,21 @@
   .stage-cta.is-secondary:hover {
     background: #f5f5f3;
   }
+  .stage-word-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
   @media (prefers-reduced-motion: reduce) {
     .stage-arc { animation: none; stroke-dashoffset: 0; }
+    .stage-arc,
+    .stage-guess,
+    .stage-cand-bar,
+    .stage-word-big,
+    .stage-word {
+      transition-duration: 0ms !important;
+      transition-delay: 0ms !important;
+    }
   }
 </style>
