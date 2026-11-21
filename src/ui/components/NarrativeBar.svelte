@@ -48,7 +48,7 @@
     const { layer, phase } = state.currentStep;
 
     if (phase === 'post-attention') {
-      const tag = `Layer ${layer} · looking back`;
+      const tag = `Layer ${layer}, looking back`;
       if (layer === 0) {
         return {
           phaseTag: tag,
@@ -69,7 +69,7 @@
       };
     }
 
-    const tag = `Layer ${layer} · memory`;
+    const tag = `Layer ${layer}, memory`;
     if (layer === 0) {
       return {
         phaseTag: tag,

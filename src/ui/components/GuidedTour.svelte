@@ -16,13 +16,13 @@
     {
       id: 1,
       title: 'A word enters the model',
-      caption: 'Each word is turned into a list of 288 numbers. These numbers are the model\'s starting "thought" about that word.',
+      caption: 'Each word is turned into a list of 288 numbers. These numbers are where the model starts for that word.',
       techNote: 'Technical: token embedding lookup produces a d=288 vector in the residual stream.',
     },
     {
       id: 2,
-      title: 'Attention heads look back',
-      caption: 'Each layer has 6 heads. Each head asks: "which earlier words matter here?" and adds their meaning into the current word\'s numbers.',
+      title: 'Parts look back',
+      caption: 'Each layer has 6 parts. Each one looks back at the earlier words and adds what it finds to the current word\'s numbers.',
       techNote: 'Technical: multi-head self-attention computes softmax(QKᵀ/√d)·V for each head.',
     },
     {
@@ -33,14 +33,14 @@
     },
     {
       id: 4,
-      title: 'A guess emerges',
+      title: 'It picks a word',
       caption: 'After 6 layers, the final numbers are scored against all 32,000 vocabulary words. The highest score becomes the model\'s guess for the next word.',
       techNote: 'Technical: final RMSNorm + unembedding (tied weights) produces logits over vocab.',
     },
     {
       id: 5,
-      title: 'You can turn a head off',
-      caption: 'Switching one head off removes its 48 numbers from the working memory. Watch how the guess changes. That\'s what the head was contributing.',
+      title: 'You can switch a part off',
+      caption: 'Switching one part off removes its 48 numbers. If the guess changes, that part was helping to make it.',
       techNote: 'Technical: zero-ablation of head output before W₀ projection (causal intervention).',
     },
   ];

@@ -6,11 +6,11 @@ test.describe('workbench smoke test', () => {
     await page.goto('/');
 
     await expect(page.getByText('The journey of one word')).toBeVisible();
-    await expect(page.getByText('Attention Field', { exact: true })).toBeVisible();
+    await expect(page.getByText('Where each part looks', { exact: true })).toBeVisible();
     // Act 2 starts collapsed behind the teaser card
     await expect(page.getByText('Now try breaking it')).toBeVisible();
     await page.getByText('Now try breaking it').click();
-    await expect(page.getByText('Circuit Map', { exact: true })).toBeVisible();
+    await expect(page.getByText('All 36 parts', { exact: true })).toBeVisible();
     // Token tape starts with the BOS chip
     await expect(page.getByText('⟨s⟩').first()).toBeVisible();
     // Narrative bar opens with the prompt's first token queued
@@ -31,7 +31,7 @@ test.describe('workbench smoke test', () => {
     await step.click();
     // After one step the QUEUED tag must be replaced by a live phase tag
     await expect(page.getByText(/QUEUED/).first()).not.toBeVisible();
-    await expect(page.getByText(/Layer \d · (looking back|memory)/).first()).toBeVisible();
+    await expect(page.getByText(/Layer \d, (looking back|memory)/).first()).toBeVisible();
   });
 
   test('no critical accessibility violations', async ({ page }) => {
@@ -49,18 +49,18 @@ test.describe('workbench smoke test', () => {
   test('390px: act switcher swaps panels and nothing overflows', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await expect(page.getByText('Working Vector', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Working memory', { exact: true })).toBeVisible({ timeout: 30_000 });
 
     // Mobile: only Act 1 visible by default, switcher present
-    await expect(page.getByRole('button', { name: 'Act 2 · Experiment' })).toBeVisible();
-    await expect(page.getByText('Circuit Map', { exact: true })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Act 2: Experiment' })).toBeVisible();
+    await expect(page.getByText('All 36 parts', { exact: true })).not.toBeVisible();
 
     // Switch to Act 2 (teaser card first, then the real panel)
-    await page.getByRole('button', { name: 'Act 2 · Experiment' }).click();
+    await page.getByRole('button', { name: 'Act 2: Experiment' }).click();
     await expect(page.getByText('Now try breaking it')).toBeVisible();
     await page.getByText('Now try breaking it').click();
-    await expect(page.getByText('Circuit Map', { exact: true })).toBeVisible();
-    await expect(page.getByText('Working Vector', { exact: true })).not.toBeVisible();
+    await expect(page.getByText('All 36 parts', { exact: true })).toBeVisible();
+    await expect(page.getByText('Working memory', { exact: true })).not.toBeVisible();
 
     const overflow = await page.evaluate(() => {
       const docOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
@@ -105,16 +105,16 @@ test.describe('workbench smoke test', () => {
   test('1280px: both acts side by side, no switcher, no overflow', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    await expect(page.getByText('Working Vector', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Working memory', { exact: true })).toBeVisible({ timeout: 30_000 });
     // Act 2 opens beside Act 1 on desktop once the teaser is clicked
     await page.getByText('Now try breaking it').click();
-    await expect(page.getByText('Circuit Map', { exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Act 2 · Experiment' })).not.toBeVisible();
+    await expect(page.getByText('All 36 parts', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Act 2: Experiment' })).not.toBeVisible();
 
     // Guided 3-step strip: step 2 runs whichever head currently ranks top on
     // the circuit map (dynamic — read the name off the button, don't hardcode)
     await page.getByRole('button', { name: /^0:0/ }).click();
-    await expect(page.getByText('Head L0:H0 Switched Off')).toBeVisible();
+    await expect(page.getByText('Part L0:H0 is off')).toBeVisible();
 
     // Before any run, the story picture shows a finished example and offers
     // to write it live — it does not send a first-time visitor into Act 2 on
@@ -135,7 +135,7 @@ test.describe('workbench smoke test', () => {
     expect(m).toBeTruthy();
     const namedHead = `L${m![1]}:H${m![2]}`;
     await next.click();
-    await expect(page.getByText(`Head ${namedHead} Switched Off`)).toBeVisible();
+    await expect(page.getByText(`Part ${namedHead} is off`)).toBeVisible();
     await expect(page.locator('#panel-circuit-map')).toHaveClass(/ring-ink\/25/);
     await expect(page.getByText('Now try another square.')).toBeVisible();
 

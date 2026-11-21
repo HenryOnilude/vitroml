@@ -51,7 +51,7 @@
 <div class="bg-white border border-hairline rounded p-3 shadow-subtle flex flex-col gap-2.5">
   <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
     <span class="text-ink font-serif font-bold text-[15px] tracking-tight">The journey of one word</span>
-    <span class="text-ink-secondary font-sans text-xs">6 layers · each looks back, then recalls</span>
+    <span class="text-ink-secondary font-sans text-xs">6 layers. Each one looks back, then recalls.</span>
   </div>
 
   <!-- Live caption (NarrativeBar) sits right above the strip it describes -->
@@ -102,7 +102,7 @@
 
     <!-- 2. Embedding Node -->
     <div
-      title="Embedding: looks up the token's starting vector (288 numbers)"
+      title="Turns the word into its starting 288 numbers"
       class={`relative z-10 flex flex-col items-center gap-1 px-3 py-1 rounded border text-xs font-mono transition-all duration-150 shrink-0 ${
       !isIdle
         ? 'bg-ink text-white font-bold border-ink shadow-sm'
@@ -122,7 +122,7 @@
       {@const ffnActive = !!state?.currentStep && currentLayer === layer && currentPhase === 'post-ffn'}
 
       <div
-        title={`Layer ${layer}: attention (which tokens to look at) then FFN (memory lookup)`}
+        title={`Layer ${layer}`}
         class={`relative z-10 flex items-center gap-1 p-1 rounded border transition-all duration-150 shrink-0 ${
         isLayerActive
           ? 'bg-white border-ink ring-2 ring-ink/15 shadow-sm'
@@ -135,7 +135,7 @@
         <!-- Attention sub-phase pill -->
         <span
           data-node={`L${layer}-attn`}
-          title="Attention: heads decide which earlier tokens to look at"
+          title="Look back: 6 parts check the earlier words"
           class={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all duration-150 ${
           attnActive
             ? 'bg-look text-white shadow-sm'
@@ -149,7 +149,7 @@
         <!-- Memory sub-phase pill -->
         <span
           data-node={`L${layer}-ffn`}
-          title="Memory (FFN): the model's memory lookup. It mixes in learned story patterns"
+          title="Memory: adds patterns learned in training"
           class={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold transition-all duration-150 ${
           ffnActive
             ? 'bg-memory-text text-white shadow-sm'
@@ -164,7 +164,7 @@
 
     <!-- 4. Final RMSNorm Node -->
     <div
-      title="Final normalization: rescales the vector before scoring"
+      title="Rescales the numbers before scoring"
       class={`relative z-10 flex flex-col items-center gap-1 px-3 py-1 rounded border text-xs font-mono transition-all duration-150 shrink-0 ${
       isCompleted
         ? 'bg-ink text-white font-bold border-ink shadow-sm'
@@ -177,7 +177,7 @@
     <!-- 5. Logits Output Projection Node -->
     <div
       data-node="scores"
-      title="Scores: every vocabulary token gets a score. The highest is the model's guess for the next word"
+      title="Every word it knows gets a score. The highest is its guess."
       class={`relative z-10 flex flex-col items-center gap-1 px-3 py-1 rounded border text-xs font-mono transition-all duration-150 shrink-0 ${
       isCompleted
         ? 'bg-guess text-ink font-bold border-guess-line shadow-sm'
