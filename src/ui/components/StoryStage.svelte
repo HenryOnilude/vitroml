@@ -243,6 +243,13 @@
     return `${Math.round(v)}%`;
   };
   const quote = (s: string) => `“${s.trim() || s}”`;
+  // Candidate list: one decimal, so a close call (23.7% vs 24.2%) is visible
+  const pct1 = (p: number) => {
+    const v = p * 100;
+    if (v >= 99.95) return '100%';
+    if (v < 0.1) return '<0.1%';
+    return `${v.toFixed(1)}%`;
+  };
 
   $: before = comp ? comp.baselineTop.tokenPiece : null;
   $: beforeP = comp ? comp.baselineTopProb : 0;
@@ -257,6 +264,52 @@
   $: closeCall = !!(runnerUp && runnerUp.baselineProb >= beforeP * 0.5);
   $: barelyMoved = comp && !flipped ? Math.abs(beforeP - comp.ablatedTopProb) < 0.02 : false;
   $: partName = head ? `L${head.layer}·H${head.head}` : '';
+
+  // ── the top candidate words, before and after ────────────────────────
+  // Within one run, p(word) = p(top) · exp(logit(word) − logit(top)), so the
+  // top-5 logits the comparison already returns give every probability
+  // exactly — no extra model pass and no change to the scoring code. A word
+  // that drops out of the switched-off run's top 5 only has an upper bound.
+  type Candidate = {
+    id: number;
+    piece: string;
+    before: number;
+    after: number | null;
+    afterBound: number | null;
+  };
+  $: candidates = (() => {
+    if (!comp) return [] as Candidate[];
+    const c = comp;
+    const baseRef = c.baselineTop5[0].logit;
+    const baseP = (logit: number) => c.baselineTopProb * Math.exp(logit - baseRef);
+    const ablP = (logit: number) => c.ablatedTopProb * Math.exp(logit - c.ablatedTopTokenLogit);
+    const ablLogit = new Map(c.ablatedTop5.map((t) => [t.tokenId, t.logit]));
+    const floor = ablP(Math.min(...c.ablatedTop5.map((t) => t.logit)));
+    const rows: Candidate[] = c.baselineTop5.map((t) => {
+      const al = ablLogit.get(t.tokenId);
+      return {
+        id: t.tokenId,
+        piece: t.tokenPiece,
+        before: baseP(t.logit),
+        after: al !== undefined ? ablP(al) : null,
+        afterBound: al !== undefined ? null : floor,
+      };
+    });
+    const newTop = c.ablatedTop5[0];
+    if (!rows.some((r) => r.id === newTop.tokenId)) {
+      rows[rows.length - 1] = {
+        id: newTop.tokenId,
+        piece: newTop.tokenPiece,
+        before: baseP(newTop.logit - (newTop.delta ?? 0)),
+        after: ablP(newTop.logit),
+        afterBound: null,
+      };
+    }
+    return rows;
+  })();
+  $: maxP = Math.max(0.01, ...candidates.map((r) => Math.max(r.before, r.after ?? 0)));
+  $: topAfterId = comp ? comp.ablatedTop.tokenId : -1;
+  $: topBeforeId = comp ? comp.baselineTop.tokenId : -1;
 </script>
 
 <div class="story-stage" data-testid="story-stage">
@@ -377,15 +430,35 @@
           {:else}
             <span class="stage-word-big">{(switchedOff && after ? after : before).trim()}</span>
           {/if}
-          <div class="w-full mt-2 space-y-1">
-            <div class="stage-bar"><span style={`width:${Math.max(2, (switchedOff && afterP !== null ? afterP : beforeP) * 100)}%`} class={switchedOff && flipped ? 'is-new' : ''}></span></div>
+          <ol class="stage-cands" aria-label="Top candidate words">
+            {#each candidates as r (r.id)}
+              {@const isTop = switchedOff ? r.id === topAfterId : r.id === topBeforeId}
+              {@const shown = switchedOff ? r.after : r.before}
+              <li class={`stage-cand ${isTop ? 'is-top' : ''}`}>
+                <span class="stage-cand-word">{r.piece.trim() || '·'}</span>
+                <span class="stage-cand-track">
+                  {#if switchedOff}
+                    <span class="stage-cand-ghost" style={`width:${(r.before / maxP) * 100}%`} aria-hidden="true"></span>
+                  {/if}
+                  <span
+                    class={`stage-cand-bar ${switchedOff ? 'is-off' : ''}`}
+                    style={`width:${shown !== null ? Math.max(1.5, (shown / maxP) * 100) : 0}%`}
+                  ></span>
+                </span>
+                <span class="stage-cand-pct">
+                  {#if shown !== null}{pct1(shown)}{:else if r.afterBound !== null}&lt;{pct1(r.afterBound)}{/if}
+                </span>
+              </li>
+            {/each}
+          </ol>
+          <div class="w-full mt-1 space-y-1">
             <div class="text-[13px] font-sans text-ink-secondary">
               {#if switchedOff && flipped}
                 Now {quote(after ?? '')}{afterP !== null ? ` at ${pct(afterP)}` : ''}. Before: {quote(before)} at {pct(beforeP)}.
               {:else if switchedOff}
                 Still {quote(before)}, now {pct(comp.ablatedTopProb)} sure (was {pct(beforeP)}).
               {:else}
-                {pct(beforeP)} sure{#if runnerUp}. Next best: {quote(runnerUp.tokenPiece)} at {pct(runnerUp.baselineProb)}{/if}.
+                Its top {candidates.length} candidates, out of 32,000 words.
               {/if}
             </div>
           </div>
@@ -547,6 +620,60 @@
   }
   .stage-word-big.is-new {
     color: #aa4b00;
+  }
+  .stage-cands {
+    width: 100%;
+    margin-top: 0.6rem;
+    display: grid;
+    gap: 0.3rem;
+    list-style: none;
+  }
+  .stage-cand {
+    display: grid;
+    grid-template-columns: minmax(3.2rem, auto) 1fr 3.8rem;
+    align-items: center;
+    gap: 0.5rem;
+    font: 500 13px/1.2 'General Sans', system-ui, sans-serif;
+    color: #4b4e56;
+  }
+  .stage-cand.is-top {
+    color: #111215;
+    font-weight: 700;
+  }
+  .stage-cand-word {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-cand-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(17, 18, 21, 0.07);
+  }
+  .stage-cand-bar,
+  .stage-cand-ghost {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+  }
+  .stage-cand-bar {
+    background: #ac7700;
+    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms;
+  }
+  .stage-cand-bar.is-off {
+    background: #D55E00;
+  }
+  .stage-cand-ghost {
+    border: 1.5px dashed #767a85;
+    background: transparent;
+  }
+  .stage-cand-pct {
+    text-align: right;
+    font: 600 12px/1 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
   }
   .stage-bar {
     height: 6px;
