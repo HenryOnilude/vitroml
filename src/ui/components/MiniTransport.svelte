@@ -35,7 +35,7 @@
   <button
     on:click={onStep}
     disabled={status === 'running'}
-    title="Advance the model one stage"
+    title="Move the model on one step"
     class="px-3 py-1.5 min-h-[36px] bg-white hover:bg-slate-100 active:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-900 border border-slate-300 hover:border-ink rounded text-xs font-bold transition flex items-center gap-1.5 shadow-subtle"
   >
     <svg class="w-3 h-3 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -56,7 +56,7 @@
   {:else}
     <button
       on:click={onPlay}
-      title="Run the model forward automatically"
+      title="Run the model"
       class="px-3 py-1.5 min-h-[36px] bg-ink hover:bg-black active:bg-neutral-800 active:scale-95 text-white rounded text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
     >
       <svg class="w-2.5 h-2.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
@@ -66,7 +66,7 @@
 
   <span
     class="px-2 py-1.5 text-[10px] font-mono font-bold text-ink-secondary tabular-nums"
-    title="Stages of this forward pass completed"
+    title="Steps done for this word"
   >
     {stepIndex}<span class="text-ink-muted">/12</span>
   </span>

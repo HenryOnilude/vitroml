@@ -680,8 +680,8 @@
           Vitro
         </span>
         <span class="text-hairline-bright font-mono text-xs">/</span>
-        <span class="text-xs text-ink-secondary font-semibold truncate" title="Mechanistic interpretability workbench for stories15M">
-          stories15M · Inside an AI Storyteller
+        <span class="text-xs text-ink-secondary font-semibold truncate">
+          How a small story AI picks its next word
         </span>
       </div>
 
@@ -785,8 +785,7 @@
           <span class="w-7 h-7 rounded bg-ink text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 relative z-10">2</span>
           <span class="font-serif font-bold text-lg text-ink tracking-tight">Watch it think</span>
           <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
-          <span class="text-[10px] font-sans text-ink-muted">one word's journey through 6 layers, live</span>
-        </div>
+                  </div>
         <!-- 3. Hardware Model Backbone Track, captioned live by the narrative -->
         <ArchitecturePipeline
           state={reading ? null : $stateStore ?? null}
@@ -810,14 +809,14 @@
             on:click={() => (mobileAct = 1)}
             class={`flex-1 min-h-[44px] px-3 py-2.5 transition-colors flex items-center justify-center active:scale-[0.99] ${mobileAct === 1 ? 'bg-ink text-white font-extrabold' : 'text-ink-secondary hover:text-ink hover:bg-slate-50'}`}
           >
-            Act 1 · Inside
+            Act 1: Inside
           </button>
           <button
             type="button"
             on:click={() => (mobileAct = 2)}
             class={`flex-1 min-h-[44px] px-3 py-2.5 transition-colors border-l border-hairline flex items-center justify-center active:scale-[0.99] ${mobileAct === 2 ? 'bg-ink text-white font-extrabold' : 'text-ink-secondary hover:text-ink hover:bg-slate-50'}`}
           >
-            Act 2 · Experiment
+            Act 2: Experiment
           </button>
         </div>
 
@@ -825,10 +824,9 @@
         <div class={`space-y-3 min-w-0 ${mobileAct === 1 ? '' : 'hidden'} lg:block`}>
           <div id="chapter-3" class="flex flex-wrap items-center gap-2.5 px-1 min-w-0" data-chapter="3">
             <span class="w-7 h-7 rounded bg-ink text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 relative z-10">3</span>
-            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 1 · Look inside</span>
+            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 1: Look inside</span>
             <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
-            <span class="text-[10px] font-sans text-ink-muted">the same six heads appear in every view</span>
-          </div>
+                      </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
             <ResidualStreamView
               stepState={$stateStore?.currentStep ?? null}
@@ -857,10 +855,9 @@
         <div class={`space-y-3 min-w-0 ${mobileAct === 2 ? '' : 'hidden'} lg:block`}>
           <div id="chapter-4" class="flex flex-wrap items-center gap-2.5 px-1 min-w-0" data-chapter="4">
             <span class="w-7 h-7 rounded bg-ink text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 relative z-10">4</span>
-            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 2 · Break it</span>
+            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 2: Break it</span>
             <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
-            <span class="text-[10px] font-sans text-ink-muted">switch a head off, measure what breaks</span>
-          </div>
+                      </div>
           {#if !act2Open}
             <button
               type="button"
@@ -875,9 +872,9 @@
                 <span class="block text-sm font-bold text-ink font-serif mt-0.5">Now try breaking it</span>
                 <span class="block text-[11px] text-ink-secondary font-sans mt-0.5">
                   {#if act2Hint}
-                    Now switch a head off and see what changes.
+                    Now switch one part off and see what changes.
                   {:else}
-                    Switch one attention head off and see what changes.
+                    Switch one part off and see what changes.
                   {/if}
                 </span>
               </span>
@@ -939,42 +936,41 @@
             <div>
               <h3 class="font-bold text-ink mb-0.5">What it is</h3>
               <p>
-                Vitro is a workbench that runs a tiny language model live on this page and lets you
-                take it apart. Press Play and watch the model build a story one word at a time.
-                Then switch off individual attention heads and measure exactly what each one was
-                doing.
+                Vitro runs a tiny language model on this page. Press Play and it writes a story
+                one word at a time. Then you can switch off one of its parts and see whether the
+                next word changes.
               </p>
             </div>
             <div>
               <h3 class="font-bold text-ink mb-0.5">How it works</h3>
               <p>
                 The model is <strong>stories15M</strong>, with roughly 15.2 million parameters, 6 layers
-                with 6 attention heads each, a 288-dimensional working vector, and a 32,000-token
-                vocabulary. A TypeScript port of its forward pass runs entirely in your browser on
+                with 6 attention heads (the "parts") each, 288 numbers of working memory per word,
+                and a 32,000-word vocabulary. A TypeScript port of its forward pass runs entirely in your browser on
                 typed arrays; after the one-time ~58&nbsp;MB download, no computation touches a server.
               </p>
               <p class="mt-1.5">
                 "Switching off" a head is <strong>zero ablation</strong>: the head's 48-dimensional
                 output slice is set to zero at the attention block's output, before the output
                 projection, at every position of the story so far. Then the whole forward pass is
-                re-run. The difference between the two runs is what that head was contributing.
+                re-run. The difference between the two runs is what that head added on this prompt.
               </p>
             </div>
           </div>
           <div class="space-y-3">
             <div>
-              <h3 class="font-bold text-ink mb-0.5">How it differs from existing explainers</h3>
+              <h3 class="font-bold text-ink mb-0.5">Why switch parts off</h3>
               <p>
-                Several explainers show how a model works. Vitro lets you test it: switch off
-                one part and see what changes.
+                Most explainers walk you through how a model works. Here you can also try it:
+                switch off one part and see what happens to the next word.
               </p>
             </div>
             <div>
               <h3 class="font-bold text-ink mb-0.5">Limitations</h3>
               <p>
-                Impact numbers are a sensitivity probe, not a circuit claim: they measure one head on
-                one prompt at one position. Zero ablation can push activations outside what the model
-                saw in training, and later layers can partly compensate for a removed head, so
+                Each result measures one part, on one prompt, at one position. It does not show
+                how parts work together. Zero ablation can push activations outside what the model
+                saw in training, and later layers can partly make up for a removed part, so
                 measured importance can be understated.
               </p>
               <p class="mt-1.5">
@@ -994,37 +990,37 @@
           </div>
         </div>
 
-        <!-- Glossary: the friendly names used in the panels, translated -->
+        <!-- Glossary: the plain words used on the page and their technical names -->
         <div class="mt-4 pt-3 border-t border-hairline">
-          <h3 class="font-bold text-ink text-xs mb-2">The friendly names, translated</h3>
+          <h3 class="font-bold text-ink text-xs mb-2">If you know the technical terms</h3>
           <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5 text-xs font-sans">
             <div>
-              <dt class="font-semibold text-slate-900">Brain Parts <span class="font-mono font-normal text-ink-muted">→ attention heads</span></dt>
-              <dd class="text-slate-700">The 36 small units (6 per layer) that decide which earlier words to look at.</dd>
+              <dt class="font-semibold text-slate-900">Part <span class="font-normal text-ink-muted">(attention head)</span></dt>
+              <dd class="text-slate-700">One of 36 small units, 6 per layer, that decide which earlier words to look at.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Working Vector <span class="font-mono font-normal text-ink-muted">→ residual stream</span></dt>
-              <dd class="text-slate-700">The 288 numbers every layer reads from and writes back into. It is the running state of the guess.</dd>
+              <dt class="font-semibold text-slate-900">Working memory <span class="font-normal text-ink-muted">(residual stream)</span></dt>
+              <dd class="text-slate-700">The 288 numbers every layer reads from and writes back into.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Attention Field <span class="font-mono font-normal text-ink-muted">→ attention weights</span></dt>
-              <dd class="text-slate-700">How strongly each head attends to each earlier word at this step.</dd>
+              <dt class="font-semibold text-slate-900">Where each part looks <span class="font-normal text-ink-muted">(attention weights)</span></dt>
+              <dd class="text-slate-700">How much each part looks at each earlier word at this step.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Memory <span class="font-mono font-normal text-ink-muted">→ MLP / feed-forward layer</span></dt>
+              <dt class="font-semibold text-slate-900">Memory <span class="font-normal text-ink-muted">(MLP or feed-forward layer)</span></dt>
               <dd class="text-slate-700">The per-layer block that mixes in learned story patterns after attention runs.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Watch it think <span class="font-mono font-normal text-ink-muted">→ forward pass</span></dt>
+              <dt class="font-semibold text-slate-900">Watch it think <span class="font-normal text-ink-muted">(forward pass)</span></dt>
               <dd class="text-slate-700">One full run of the model over the current word to produce a next-word guess.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Switch off <span class="font-mono font-normal text-ink-muted">→ (zero) ablation</span></dt>
-              <dd class="text-slate-700">Setting a head's 48 output numbers to zero and re-running to see what changes.</dd>
+              <dt class="font-semibold text-slate-900">Switch off <span class="font-normal text-ink-muted">(zero ablation)</span></dt>
+              <dd class="text-slate-700">Setting a part's 48 output numbers to zero and running the model again.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Score / confidence <span class="font-mono font-normal text-ink-muted">→ logits / probabilities</span></dt>
-              <dd class="text-slate-700">Logits are the raw pre-softmax scores for all 32,000 words; probabilities are those scores normalized to 0 to 100%.</dd>
+              <dt class="font-semibold text-slate-900">Score and percentage <span class="font-normal text-ink-muted">(logits and probabilities)</span></dt>
+              <dd class="text-slate-700">Logits are the raw scores for all 32,000 words. Probabilities turn them into percentages that add up to 100.</dd>
             </div>
           </dl>
         </div>
@@ -1041,8 +1037,8 @@
       {#each [
         { n: 1, label: 'Give it a story start' },
         { n: 2, label: 'Watch it think' },
-        { n: 3, label: 'Act 1 · Look inside' },
-        { n: 4, label: 'Act 2 · Break it' },
+        { n: 3, label: 'Act 1: Look inside' },
+        { n: 4, label: 'Act 2: Break it' },
       ] as ch}
         <a
           href={`#chapter-${ch.n}`}
@@ -1078,10 +1074,10 @@
   <!-- High-Contrast Technical Telemetry Footer -->
   <footer class="border-t border-hairline py-3 px-4 sm:px-6 bg-white text-xs font-mono">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
-      <span class="text-slate-800 font-bold">15.2M Parameters · 6 Layers · 6 Heads · d=288</span>
+      <span class="text-slate-800 font-bold">stories15M: 15.2M parameters, 6 layers, 6 parts per layer</span>
       <span class="flex items-center gap-3 min-w-0">
         <a href="#about" class="text-ink-secondary hover:text-ink font-semibold transition-colors">About this project</a>
-        <span class="text-slate-900 font-extrabold">Token {currentToken} · Position {currentPos}</span>
+        <span class="text-slate-900 font-extrabold">Position {currentPos}, token {currentToken}</span>
       </span>
     </div>
   </footer>

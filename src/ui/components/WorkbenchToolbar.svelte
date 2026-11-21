@@ -195,7 +195,7 @@
     <button
       on:click={handleStep}
       disabled={$stateStore?.status === 'running' || promptError !== null}
-      title={promptError ? 'Shorten the prompt to fit the model\'s memory first' : 'Advance the model one stage so you can watch each part of its work'}
+      title={promptError ? 'Shorten the prompt to fit the model\'s memory first' : 'Move the model on one step'}
       class="px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 bg-white hover:bg-slate-100 active:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-900 border border-slate-300 hover:border-ink rounded text-xs font-bold transition flex items-center gap-1.5 shadow-subtle"
     >
       <svg class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -220,7 +220,7 @@
       <button
         on:click={handlePlay}
         disabled={promptError !== null}
-        title={promptError ? 'Shorten the prompt to fit the model\'s memory first' : 'Run the model forward automatically at the chosen speed'}
+        title={promptError ? 'Shorten the prompt to fit the model\'s memory first' : 'Run the model at the chosen speed'}
         class={`px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 bg-ink hover:bg-black active:bg-neutral-800 active:scale-95 disabled:opacity-40 text-white rounded text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
           highlighted ? 'ring-4 ring-ink/25' : ''
         }`}
@@ -307,8 +307,8 @@
       class="flex items-center gap-1 overflow-x-auto px-3 py-1.5 scrollbar-none"
       style="mask-image: linear-gradient(to right, black calc(100% - 56px), transparent); -webkit-mask-image: linear-gradient(to right, black calc(100% - 56px), transparent)"
     >
-      <span class="text-[9px] font-mono font-bold text-ink-muted uppercase tracking-wider shrink-0 select-none mr-1" title="Every token the model has seen, in order. Slate = your prompt, amber = what the model wrote.">
-        Tokens
+      <span class="text-[9px] font-mono font-bold text-ink-muted uppercase tracking-wider shrink-0 select-none mr-1" title="Every word piece the model has seen, in order. Grey is your prompt, amber is what the model wrote.">
+        Words
       </span>
 
       <!-- BOS chip at position 0 -->

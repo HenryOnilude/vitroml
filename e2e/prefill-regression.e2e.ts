@@ -73,7 +73,7 @@ test.describe('prefill regression: the prompt actually enters the model', () => 
     await playToEnd(page);
 
     const footer = await page.locator('footer').textContent();
-    expect(footer).toContain(`Token ${exp.token} · Position ${exp.pos}`);
+    expect(footer).toContain(`Position ${exp.pos}, token ${exp.token}`);
 
     const chips = await chipTable(page);
     expect(chips.map((c) => c.id), 'chip ids = exact fed sequence').toEqual(exp.chips);
@@ -95,7 +95,7 @@ test.describe('prefill regression: the prompt actually enters the model', () => 
     await playToEnd(page);
 
     const footer = await page.locator('footer').textContent();
-    expect(footer).toContain(`Token ${exp.token} · Position ${exp.pos}`);
+    expect(footer).toContain(`Position ${exp.pos}, token ${exp.token}`);
 
     const chips = await chipTable(page);
     expect(chips.map((c) => c.id)).toEqual(exp.chips);
@@ -120,7 +120,7 @@ test.describe('prefill regression: the prompt actually enters the model', () => 
     await playToEnd(page);
 
     const footer = await page.locator('footer').textContent();
-    expect(footer).toContain(`Token ${exp.token} · Position ${exp.pos}`);
+    expect(footer).toContain(`Position ${exp.pos}, token ${exp.token}`);
 
     const chips = await chipTable(page);
     expect(chips.map((c) => c.id), 'chip ids = exact fed sequence').toEqual(exp.chips);
