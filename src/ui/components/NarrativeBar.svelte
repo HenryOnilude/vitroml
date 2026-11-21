@@ -6,6 +6,8 @@
   export let currentToken: number = 1;
   export let currentPos: number = 0;
   export let sampledPiece: string | null = null;
+  /** Set while Play fast-forwards through the prompt: position done of total words */
+  export let reading: { done: number; total: number } | null = null;
 
   // Dynamic narrative generation based on exact transformer forward-pass state
   interface NarrativeStep {
@@ -95,9 +97,15 @@
   };
 
   let showMath = false;
-  $: mathNote = state?.currentStep ? MATH_NOTES[state.currentStep.phase] : null;
+  $: mathNote = !reading && state?.currentStep ? MATH_NOTES[state.currentStep.phase] : null;
 
-  $: narrative = getNarrative(state);
+  $: narrative = reading
+    ? {
+        phaseTag: 'Sped up',
+        headline: 'Reading your prompt',
+        explanation: `The AI first reads the ${reading.total} pieces of your prompt. The slow step-by-step journey starts with the first word it writes.`,
+      }
+    : getNarrative(state);
 
   const TOTAL_YIELDS = 12;
 
@@ -109,8 +117,9 @@
   $: progressPct = Math.min(100, (yieldIndex / TOTAL_YIELDS) * 100);
 
   // The phase tag wears its concept's colour: looking back, recalling, guessing
-  $: phaseColor =
-    state?.currentStep?.phase === 'post-attention'
+  $: phaseColor = reading
+    ? { text: 'text-ink-secondary', dot: 'bg-ink' }
+    : state?.currentStep?.phase === 'post-attention'
       ? { text: 'text-look-text', dot: 'bg-look' }
       : state?.currentStep?.phase === 'post-ffn'
       ? { text: 'text-memory-text', dot: 'bg-memory' }
@@ -162,11 +171,11 @@
   <!-- One progress indicator: 12 stops = 6 layers × (look back, memory) -->
   <div class="shrink-0 w-full sm:w-40 pt-1">
     <div class="flex items-center justify-between text-[11px] font-sans text-ink-secondary mb-1">
-      <span>Step</span>
-      <span class="font-mono text-ink">{yieldIndex} of {TOTAL_YIELDS}</span>
+      <span>{reading ? 'Prompt' : 'Step'}</span>
+      <span class="font-mono text-ink">{reading ? `${reading.done} of ${reading.total}` : `${yieldIndex} of ${TOTAL_YIELDS}`}</span>
     </div>
     <div class="h-1 w-full bg-canvas-elevated rounded-full overflow-hidden">
-      <div class={`h-full transition-all duration-300 ease-out ${phaseColor.dot}`} style={`width: ${progressPct}%`}></div>
+      <div class={`h-full transition-all duration-300 ease-out ${phaseColor.dot}`} style={`width: ${reading ? (reading.done / reading.total) * 100 : progressPct}%`}></div>
     </div>
   </div>
 </div>

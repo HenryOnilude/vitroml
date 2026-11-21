@@ -182,12 +182,15 @@
     ...generatedTokens.map((g) => ({ text: g.piece, id: g.id })),
   ];
 
-  $: currentInputLabel = (() => {
-    const p = positionLabels[currentPos];
-    if (!p) return `#${currentToken}`;
+  // A function used in the markup, not a reactive statement: currentPos can
+  // change inside the autoGen statement further down, after a `$:` here has
+  // already run, which left the Input box one word behind.
+  function inputLabel(pos: number, labels: { text: string; id: number }[], tok: number) {
+    const p = labels[pos];
+    if (!p) return `#${tok}`;
     const t = p.text.trim();
     return t.length > 0 ? t : `#${p.id}`;
-  })();
+  }
 
   // Head-impact scan: drop in the clean top-1 token's logit per head, measured
   // at the position the experiment runs on. Runs asynchronously while playback
@@ -447,6 +450,14 @@
   // end with autoGen still set, and the gaps between words briefly read as
   // 'completed', so the picture waits for a short quiet period before it
   // starts measuring.
+  // Play fast-forwards through the prompt (known context). Racing the
+  // diagram through those steps read as "too fast", so during that stretch
+  // the pipeline rests on Input and the caption says it is reading, sped up.
+  // Step still walks every phase of the prompt. Below the autoGen statement
+  // on purpose (see above).
+  $: reading = autoGen && currentTokens.length > 0 && currentPos <= currentTokens.length
+    ? { done: currentPos, total: currentTokens.length }
+    : null;
   $: computingNow = $stateStore?.status === 'running' || advanceInFlight;
   let stageBusy = false;
   let stageSettle: ReturnType<typeof setTimeout> | null = null;
@@ -778,13 +789,14 @@
         </div>
         <!-- 3. Hardware Model Backbone Track, captioned live by the narrative -->
         <ArchitecturePipeline
-          state={$stateStore ?? null}
+          state={reading ? null : $stateStore ?? null}
           {currentToken}
-          inputPiece={currentInputLabel}
+          inputPiece={inputLabel(currentPos, positionLabels, currentToken)}
         >
           <NarrativeBar
             slot="caption"
             state={$stateStore ?? null}
+            {reading}
             {currentToken}
             {currentPos}
             sampledPiece={lastSampledPiece}
