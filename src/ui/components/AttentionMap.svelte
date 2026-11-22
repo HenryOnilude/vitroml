@@ -129,7 +129,7 @@
       <div class="space-y-1" aria-hidden="true">
         {#each Array(6) as _, h}
           <div class="flex items-center gap-2">
-            <span class="text-[9px] font-mono font-bold w-6 shrink-0 text-ink-muted">H{h}</span>
+            <span class="w-6 shrink-0"></span>
             <div class="flex-1 flex gap-[2px]">
               {#each Array(8) as _, t}
                 {@const w = Math.exp(-Math.pow(t - (1.4 + h * 0.95), 2) / 2.6)}

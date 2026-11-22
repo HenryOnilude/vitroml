@@ -48,8 +48,8 @@ function makeExecState(overrides: Partial<ExecutionState> = {}): ExecutionState 
 describe('AttentionMap component', () => {
   it('shows a self-explanatory empty state before any attention pass', () => {
     const { getByText } = render(AttentionMap, { props: { stepState: null } });
-    getByText(/Ghost rows preview/);
-    getByText(/waiting for the first attention pass/);
+    getByText(/Each row fills in when the model looks back/);
+    getByText(/waiting for the first look back/);
   });
 
   it('renders one row per head with correct focus annotations', () => {
@@ -64,7 +64,7 @@ describe('AttentionMap component', () => {
     });
     getByText('H0');
     getByText('H1');
-    getByText(/looks back over 2 tokens/);
+    getByText(/looking back over 2 words/);
     // Head 0's favorite is position 0 ("<s>" trims to empty → falls back to #1);
     // head 1's favorite is position 1 → "Once"
     const rows = container.querySelectorAll('.space-y-1 > div');
@@ -85,17 +85,17 @@ describe('AttentionMap component', () => {
 
 describe('NarrativeBar component', () => {
   it('explains the idle state in plain language', () => {
-    const { getByText } = render(NarrativeBar, { props: { state: null } });
-    getByText('Token Ready at the Input');
-    getByText(/Press "Step" or "Play"/);
+    const { getByText, getAllByText } = render(NarrativeBar, { props: { state: null } });
+    getByText('A word waits at the start');
+    expect(getAllByText(/Press Step or Play/).length).toBeGreaterThan(0);
   });
 
   it('narrates the layer-0 attention phase', () => {
-    const { getByText } = render(NarrativeBar, {
+    const { getByText, getAllByText } = render(NarrativeBar, {
       props: { state: makeExecState() },
     });
-    getByText('Heads Gather Nearby Context');
-    getByText(/LAYER 0 · ATTENTION/);
+    getByText('Six parts look at the earlier words');
+    expect(getAllByText(/Layer 0, looking back/).length).toBeGreaterThan(0);
   });
 
   it('names the sampled token on completion', () => {
@@ -106,13 +106,13 @@ describe('NarrativeBar component', () => {
         currentPos: 1,
       },
     });
-    getByText(/Model Chose " upon"/);
+    getByText(/It picked " upon"/);
   });
 
   it('treats a running state without a step as queued', () => {
     const { getByText } = render(NarrativeBar, {
       props: { state: makeExecState({ currentStep: null }), currentToken: 7, currentPos: 3 },
     });
-    getByText(/Token 7 Queued at Position 3/);
+    getByText('The next word waits at the start');
   });
 });
