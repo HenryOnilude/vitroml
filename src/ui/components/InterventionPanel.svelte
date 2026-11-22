@@ -166,16 +166,16 @@
   <div
     id="panel-experiment-result"
     class={`bg-white border rounded p-3.5 shadow-subtle transition-all duration-300 ${
-      highlightedTarget === 'result' ? 'border-amber-500 ring-2 ring-amber-400/70' : 'border-hairline'
+      highlightedTarget === 'result' ? 'border-ink ring-2 ring-ink/25' : 'border-hairline'
     }`}
   >
     <!-- Header with High-Contrast Typography -->
     <div class="flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-        <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Causal intervention: see what changes when a specific attention head is turned off.">Turn Off a Head</span>
+        <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Technical name: zero ablation">Switch one part off</span>
         <span class="text-hairline-bright font-bold">/</span>
         <span class="text-ink-secondary font-sans font-bold">
-          Head L{selectedLayer}:H{selectedHead} Switched Off
+          Part L{selectedLayer}:H{selectedHead} is off
         </span>
       </div>
 
@@ -193,7 +193,7 @@
     </div>
 
     <p class="text-xs font-sans font-medium text-slate-900 mb-1">
-      The experiment bench. Cut a head, measure the change.
+      The model runs twice: once as normal, once with this part off.
     </p>
     <details class="text-xs mb-2">
       <summary class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-sans font-semibold text-slate-700 hover:text-ink hover:bg-slate-100 active:bg-slate-200 px-2 py-1 rounded transition select-none">
@@ -201,7 +201,7 @@
         <span>What's this?</span>
       </summary>
       <p class="font-sans font-medium text-slate-900 leading-relaxed mt-1.5 pl-1">
-        The experiment bench. Pick a head on the Circuit Map and this runs the model twice: once normally, once with that head's 48 channels zeroed. The numbers show exactly what the head was contributing.
+        Pick a part in the grid and the model runs twice: once as normal, once with that part's 48 numbers set to zero. The difference shows what that part added on this prompt.
       </p>
     </details>
 
@@ -229,7 +229,7 @@
               width="20"
               height="20"
               rx="3"
-              fill={i === comparisonResult.targetHead ? '#b91c1c' : '#334155'}
+              fill={i === comparisonResult.targetHead ? '#aa4b00' : '#334155'}
               opacity={i === comparisonResult.targetHead ? 0.95 : 0.55}
             />
             <text x={14 + i * 24} y="22" text-anchor="middle" font-size="8" font-family="monospace" font-weight="700" fill="white">H{i}</text>
@@ -254,29 +254,29 @@
           <polygon points="262,15 262,21 269,18" fill="#94a3b8" />
 
           <!-- after chip -->
-          <rect x="270" y="6" width="66" height="26" rx="4" fill={comparisonResult.predictionFlipped ? '#fff7ed' : 'white'} stroke={comparisonResult.predictionFlipped ? '#c2410c' : '#94a3b8'} />
-          <text x="303" y="17" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={comparisonResult.predictionFlipped ? '#9a3412' : '#1e293b'}>"{#if afterPrefix}<tspan fill-opacity="0.4">{afterPrefix}</tspan>{/if}{afterPiece}"</text>
+          <rect x="270" y="6" width="66" height="26" rx="4" fill={comparisonResult.predictionFlipped ? '#fbeee6' : 'white'} stroke={comparisonResult.predictionFlipped ? '#D55E00' : '#94a3b8'} />
+          <text x="303" y="17" text-anchor="middle" font-size="9" font-family="sans-serif" font-weight="700" fill={comparisonResult.predictionFlipped ? '#aa4b00' : '#1e293b'}>"{#if afterPrefix}<tspan fill-opacity="0.4">{afterPrefix}</tspan>{/if}{afterPiece}"</text>
           <text x="303" y="27" text-anchor="middle" font-size="7" font-family="monospace" fill="#64748b">{fmtPct(comparisonResult.ablatedTopProb, comparisonResult.ablatedTopProb - comparisonResult.baselineTopProb)} after</text>
         </svg>
 
         <!-- Plain-English verdict -->
         <div class={`rounded p-2 text-xs font-sans border ${
           comparisonResult.predictionFlipped
-            ? 'bg-orange-50 border-accent-rust shadow-sm'
+            ? 'bg-orange-50 border-off shadow-sm'
             : 'bg-canvas-elevated border-hairline'
         }`}>
-          <span class={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle ${comparisonResult.predictionFlipped ? 'bg-accent-rust' : 'bg-slate-300'}`}></span>
+          <span class={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle ${comparisonResult.predictionFlipped ? 'bg-off-text' : 'bg-slate-300'}`}></span>
           <span class="text-ink">
             With <strong class="font-mono">L{selectedLayer}:H{selectedHead}</strong> off,
             {#if comparisonResult.predictionFlipped}
-              the word changes from <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="opacity-40">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
-              to <strong class="font-mono" title={afterPrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if afterPrefix}<span class="opacity-40">{afterPrefix}</span>{/if}{comparisonResult.ablatedTop.tokenPiece.trim()}"</strong>.
+              the word changes from <strong class="font-mono" title={beforePrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
+              to <strong class="font-mono" title={afterPrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if afterPrefix}<span class="text-ink-muted">{afterPrefix}</span>{/if}{comparisonResult.ablatedTop.tokenPiece.trim()}"</strong>.
             {:else if marginDrop > 0.05}
-              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="opacity-40">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>
-              — the word stays the same, but its lead over the next word shrinks
+              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
+              The word stays the same, but its lead over the next word shrinks
               ({comparisonResult.baselineMargin.toFixed(1)} → {comparisonResult.ablatedMargin.toFixed(1)}).
             {:else}
-              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="opacity-40">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
+              the model still says <strong class="font-mono" title={beforePrefix ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if beforePrefix}<span class="text-ink-muted">{beforePrefix}</span>{/if}{comparisonResult.baselineTop.tokenPiece.trim()}"</strong>.
               {#if scoreDrop > 0.05}
                 The top word's score falls by {scoreDrop.toFixed(1)}, but its lead over the next word does not shrink
               {:else if scoreDrop < -0.05}
@@ -292,12 +292,12 @@
           <span
             class="ml-1.5 inline-block align-middle px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border"
             class:bg-orange-50={comparisonResult.top1LogitDrop > 0}
-            class:border-accent-rust={comparisonResult.top1LogitDrop > 0}
-            class:text-accent-rust={comparisonResult.top1LogitDrop > 0}
+            class:border-off={comparisonResult.top1LogitDrop > 0}
+            class:text-off-text={comparisonResult.top1LogitDrop > 0}
             class:bg-canvas-elevated={comparisonResult.top1LogitDrop <= 0}
             class:border-hairline={comparisonResult.top1LogitDrop <= 0}
             class:text-ink-secondary={comparisonResult.top1LogitDrop <= 0}
-            title="Change to the top word's pre-softmax score when this head is off"
+            title="Change to the top word's score (logit) when this part is off"
           >{fmtLogitDelta(comparisonResult)}</span>
         </div>
 
@@ -305,19 +305,19 @@
         <div class="space-y-1.5">
           <div class="flex items-center gap-3 text-[9px] font-mono font-bold uppercase tracking-wider text-ink-muted">
             <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[1px] bg-slate-400"></span>before</span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[1px] bg-amber-600"></span>after</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-[1px] bg-off"></span>after</span>
           </div>
           {#each comparisonResult.top3Pairs as pair}
             <div class="space-y-0.5">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="font-sans font-bold text-ink" title={piecePrefix(pair.tokenPiece, comparisonResult.testedPiece) ? 'Word piece — the model is continuing the last chunk' : undefined}>"{#if piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}<span class="opacity-40">{piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}</span>{/if}{pair.tokenPiece.trim()}"</span>
+                <span class="font-sans font-bold text-ink" title={piecePrefix(pair.tokenPiece, comparisonResult.testedPiece) ? 'Word piece: the model is continuing the last chunk' : undefined}>"{#if piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}<span class="text-ink-muted">{piecePrefix(pair.tokenPiece, comparisonResult.testedPiece)}</span>{/if}{pair.tokenPiece.trim()}"</span>
                 <span class="font-mono text-[10px] text-ink-muted">{fmtPct(pair.baselineProb, pair.ablatedProb - pair.baselineProb)} → {fmtPct(pair.ablatedProb, pair.ablatedProb - pair.baselineProb)}</span>
               </div>
               <div class="h-1.5 bg-canvas-elevated rounded-full overflow-hidden">
                 <div class="h-full bg-slate-400 rounded-full" style={`width: ${(pair.baselineProb / maxProb) * 100}%`}></div>
               </div>
               <div class="h-1.5 bg-canvas-elevated rounded-full overflow-hidden">
-                <div class="h-full bg-amber-600 rounded-full" style={`width: ${(pair.ablatedProb / maxProb) * 100}%`}></div>
+                <div class="h-full bg-off rounded-full" style={`width: ${(pair.ablatedProb / maxProb) * 100}%`}></div>
               </div>
             </div>
           {/each}
@@ -329,17 +329,17 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center text-xs font-mono mt-1.5">
             <div
               class="bg-canvas-elevated border border-hairline rounded p-1.5"
-              title="Change to the top word's pre-softmax score when this head is off"
+              title="Change to the top word's score (logit) when this part is off"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Top-word Δ</div>
-              <div class="text-base font-bold text-accent-rust mt-0.5">
+              <div class="text-base font-bold text-off-text mt-0.5">
                 {(comparisonResult.ablatedTopTokenLogit - comparisonResult.baselineTopLogit).toFixed(2)}
               </div>
             </div>
 
             <div
               class="bg-canvas-elevated border border-hairline rounded p-1.5"
-              title="Lead the top word held over the runner-up, before → after (pre-softmax logits) — the metric that ranks heads on the Circuit Map"
+              title="Lead the top word held over the runner-up, before and after (in logits). The grid of 36 parts is ranked by this number"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Margin</div>
               <div class="text-base font-bold text-ink mt-0.5">
@@ -349,7 +349,7 @@
 
             <div
               class="bg-canvas-elevated border border-hairline rounded p-1.5"
-              title="Total change across all 32,000 output scores when this head is switched off (L2 difference)"
+              title="Total change across all 32,000 word scores when this part is off (L2 distance)"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Total Shift</div>
               <div class="text-base font-bold text-ink mt-0.5">
@@ -359,17 +359,17 @@
 
             <div
               class="bg-canvas-elevated border border-hairline rounded p-1.5"
-              title="Largest change to any single token's score"
+              title="Largest change to any one word's score"
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Largest Shift</div>
-              <div class="text-base font-bold text-accent-rust mt-0.5">
+              <div class="text-base font-bold text-off-text mt-0.5">
                 {comparisonResult.maxAbsDiff.toFixed(2)}
               </div>
             </div>
 
             <div
               class="bg-canvas-elevated border border-hairline rounded p-1.5"
-              title="Each head controls 48 of the 288 working memory numbers. Switching it off sets these to 0"
+              title="Each part writes 48 of the 288 working memory numbers. Switching it off sets them to 0."
             >
               <div class="text-[10px] font-bold text-ink-muted uppercase tracking-wider">Signals Cut</div>
               <div class="text-xs font-bold text-ink-secondary mt-1">
@@ -391,9 +391,9 @@
 
         <!-- Method note: what this measurement does and does not claim -->
         <p class="mt-2.5 pt-2 border-t border-hairline text-[10px] font-sans text-ink-muted leading-snug">
-          Method: the head is switched off by zeroing its output (<span class="font-mono">zero ablation</span>)
-          on this prompt only. This shows the head's sensitivity for this exact context — it can push
-          activations outside the training distribution, and it may understate a head's importance
+          Method: the part is switched off by setting its output to zero (<span class="font-mono">zero ablation</span>)
+          on this prompt only. This shows how much the result depends on the part for this exact context. Zeroing can push
+          activations outside the training distribution, and it may understate the part's importance
           because later layers can compensate.
         </p>
       </div>

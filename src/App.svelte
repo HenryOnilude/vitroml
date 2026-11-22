@@ -22,6 +22,8 @@
   import AttentionMap from './ui/components/AttentionMap.svelte';
   import GuidedTour from './ui/components/GuidedTour.svelte';
   import MiniTransport from './ui/components/MiniTransport.svelte';
+  import StoryStage from './ui/components/StoryStage.svelte';
+  import { transportPlay, transportReset } from './ui/transport';
 
   let isLoading: boolean = true;
   let loadingProgress: string = 'Initializing engine...';
@@ -97,9 +99,8 @@
     seenFirstComplete = true;
     if (!act2Open) {
       act2Hint = true;
-      tick().then(() => {
-        document.getElementById('panel-act2-teaser')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+      // No auto-scroll: jumping the page mid-run took readers away from what
+      // they were watching. The highlighted teaser is the cue instead.
     }
   }
   function openAct2() {
@@ -107,14 +108,10 @@
     act2Hint = false;
   }
 
-  let currentPrompt = 'Once upon a time';
-  // Step 2 names the head the circuit map shades darkest — the largest top-1
-  // logit drop at the experiment position (topImpact, computed below).
-  // While a scan is in flight it stays neutral rather than naming a stale head.
-  $: step2Label = topImpact
-    ? `Switch off L${topImpact.layer}:H${topImpact.head}, the biggest lever on this guess.`
-    : 'Switch off the highlighted head, the biggest lever on this guess.';
-
+  let currentPrompt = 'The little girl saw a bird';
+  // Bound to the toolbar's prompt box so the story picture's experiments can
+  // switch stories; typing in the box still works as before.
+  let promptText = 'The little girl saw a bird';
   let highlightedTarget: 'controls' | 'circuit' | 'result' | null = null;
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
   let interventionRef: InterventionPanel | null = null;
@@ -127,6 +124,7 @@
     mobileAct = 2;
     activeSeveredHead = head;
     userPickedHead = true;
+    userPick = { layer, head };
     openAct2();
     interventionRef?.selectHead(layer, head);
   }
@@ -140,10 +138,11 @@
       openAct2();
       await tick();
     }
-    if (step === 2 && topImpact) {
-      activeSeveredHead = topImpact.head;
+    const pick = userPick ?? topImpact;
+    if (step === 2 && pick) {
+      activeSeveredHead = pick.head;
       userPickedHead = true;
-      interventionRef?.selectHead(topImpact.layer, topImpact.head);
+      interventionRef?.selectHead(pick.layer, pick.head);
       showTryAnother = true;
     }
     const targetMap = {
@@ -183,12 +182,15 @@
     ...generatedTokens.map((g) => ({ text: g.piece, id: g.id })),
   ];
 
-  $: currentInputLabel = (() => {
-    const p = positionLabels[currentPos];
-    if (!p) return `#${currentToken}`;
+  // A function used in the markup, not a reactive statement: currentPos can
+  // change inside the autoGen statement further down, after a `$:` here has
+  // already run, which left the Input box one word behind.
+  function inputLabel(pos: number, labels: { text: string; id: number }[], tok: number) {
+    const p = labels[pos];
+    if (!p) return `#${tok}`;
     const t = p.text.trim();
     return t.length > 0 ? t : `#${p.id}`;
-  })();
+  }
 
   // Head-impact scan: drop in the clean top-1 token's logit per head, measured
   // at the position the experiment runs on. Runs asynchronously while playback
@@ -223,10 +225,10 @@
   // reduction. Same ranking drives the map's "Biggest lever" ring, the guide's
   // Step 2 label and Act 2's opening pick. Null while a scan is in progress —
   // a partially filled grid can still reshuffle.
-  $: topImpact = (() => {
-    if (!headImpacts || scanProgress) return null;
+  function rankTop(impacts: (HeadImpact | null)[][] | null): HeadImpact | null {
+    if (!impacts) return null;
     let best: HeadImpact | null = null;
-    for (const row of headImpacts) {
+    for (const row of impacts) {
       for (const c of row) {
         if (!c) continue;
         if (
@@ -240,10 +242,92 @@
       }
     }
     return best;
-  })();
+  }
+  $: topImpact = scanProgress ? null : rankTop(headImpacts);
 
   // Act 2's opening pick — same ranking the map shades and Step 2 names.
   $: autoPick = topImpact;
+
+  // ── Story stage: one live picture at the top of the page ──────────────
+  // Before the visitor presses anything it shows the finished run for the
+  // current preset (the build-time scan already measured it); once a run
+  // starts it follows the live position. Head choice: the visitor's last
+  // pick in Act 2, else the same top-ranked head the map rings.
+  let userPick: { layer: number; head: number } | null = null;
+  const scanEntries = precomputedScans.entries as { key: string; impacts: (HeadImpact | null)[][] }[];
+  $: exampleEntry = (() => {
+    if (currentTokens.length === 0) return null;
+    const prefix = [1, ...currentTokens].join(',');
+    return (
+      scanEntries.find((e) => {
+        const ids = e.key.split('|')[1] ?? '';
+        return ids.startsWith(prefix + ',');
+      }) ?? null
+    );
+  })();
+  // ── Three contrasting experiments for the story picture ────────────────
+  // A part that flips the word, one that only lowers confidence, one that
+  // changes nothing. Comparing contrasting cases is what lets a newcomer see
+  // what "this part matters" means. Each part is chosen from the build-time
+  // scan of that story, never typed in by hand.
+  type ExperimentId = 'flip' | 'shift' | 'none';
+  const EXPERIMENTS: { id: ExperimentId; label: string; prompt: string }[] = [
+    { id: 'flip', label: 'Changes the word', prompt: 'The little girl saw a bird' },
+    { id: 'shift', label: 'Only makes it less sure', prompt: 'Once upon a time' },
+    { id: 'none', label: 'Changes nothing', prompt: 'Once upon a time' },
+  ];
+  let experimentId: ExperimentId = 'flip';
+
+  function pickHead(impacts: (HeadImpact | null)[][], kind: ExperimentId): HeadImpact | null {
+    const all = impacts.flat().filter((c): c is HeadImpact => !!c);
+    const kept = all.filter((c) => !c.predictionFlipped);
+    if (kind === 'shift') {
+      return [...kept].sort((a, b) => b.marginReduction - a.marginReduction)[0] ?? null;
+    }
+    if (kind === 'none') {
+      const size = (c: HeadImpact) => Math.abs(c.marginReduction) + Math.abs(c.top1LogitDrop);
+      return [...kept].sort((a, b) => size(a) - size(b))[0] ?? null;
+    }
+    return rankTop(impacts);
+  }
+
+  $: activeExperiment =
+    EXPERIMENTS.find((x) => x.id === experimentId && x.prompt === currentPrompt) ??
+    EXPERIMENTS.find((x) => x.prompt === currentPrompt) ??
+    null;
+
+  function handleStageExperiment(event: CustomEvent<ExperimentId>) {
+    const x = EXPERIMENTS.find((e) => e.id === event.detail);
+    if (!x) return;
+    experimentId = x.id;
+    if (promptText !== x.prompt || currentPrompt !== x.prompt) {
+      promptText = x.prompt; // toolbar re-encodes and resets the run
+    } else if (!freshPage) {
+      transportReset(controller, (e) => {
+        if (e === 'userReset') resetGenerationState();
+      });
+    }
+  }
+
+  function handleStagePlay() {
+    if (!controller) return;
+    // Keep the experiment's part when the example turns into a live run
+    if (stage.mode === 'example' && stage.head) userPick = stage.head;
+    transportPlay(controller, $stateStore?.status, (event, detail) => {
+      if (event === 'userPlay') autoGen = true;
+      if (event === 'advance') {
+        autoGen = true;
+        advanceGeneration((detail as { resume: 'play' }).resume);
+      }
+    });
+  }
+
+  function handleStageExplore() {
+    if (stage.head) {
+      userPick = stage.head;
+    }
+    handleGuideStep(new CustomEvent('guideStep', { detail: 2 }));
+  }
 
   // Once the user clicks a head on the grid, their choice wins until the run
   // resets — auto-pick only applies while they haven't chosen one themselves.
@@ -333,55 +417,125 @@
 
   // Autoregressive continuation: on completion, prefill prompt tokens first,
   // then feed back argmax predictions. autoGen keeps the loop running.
-  $: if (autoGen && $stateStore?.status === 'completed' && $stateStore.result) {
+  // Prevents a second advanceGeneration loop while one is already running —
+  // during the prefill beat, the 'completed' state it sets would otherwise
+  // fire the reactive again and double-feed tokens.
+  let advanceInFlight = false;
+  $: if (autoGen && !advanceInFlight && $stateStore?.status === 'completed' && $stateStore.result) {
     advanceGeneration('auto');
   }
 
-  function advanceGeneration(resume: 'step' | 'play' | 'auto') {
-    const result = $stateStore?.result;
-    if (!result || !controller || !tokenizer) return;
-
-    const nextPos = inputSequence.length;
-    const prefillEnd = 1 + currentTokens.length; // BOS + all prompt tokens
-    const isPrefill = nextPos < prefillEnd;
-    const nextId = isPrefill ? currentTokens[nextPos - 1] : argmaxToken(result.logits);
-
-    if (isPrefill) {
-      lastSampledPiece = null;
+  // Story stage inputs. These must stay below the autoGen statement above:
+  // it calls advanceGeneration inside Svelte's update pass, so inputSequence
+  // and currentPos change mid-pass and only statements after it see that.
+  $: freshPage = generatedTokens.length === 0 && inputSequence.length <= 1 && !autoGen;
+  $: stage = (() => {
+    if (freshPage) {
+      if (exampleEntry) {
+        const ids = exampleEntry.key.split('|')[1].split(',').map(Number);
+        const top = pickHead(exampleEntry.impacts, activeExperiment?.id ?? 'flip');
+        return {
+          mode: 'example' as const,
+          tokens: ids,
+          pos: ids.length - 1,
+          head: top ? { layer: top.layer, head: top.head } : null,
+        };
+      }
+      return { mode: 'empty' as const, tokens: [1, ...currentTokens], pos: currentTokens.length, head: null };
+    }
+    const top = userPick ?? (topImpact ? { layer: topImpact.layer, head: topImpact.head } : null);
+    return { mode: 'live' as const, tokens: inputSequence, pos: currentPos, head: top };
+  })();
+  // Busy only while the model is actually computing. A finished Play run can
+  // end with autoGen still set, and the gaps between words briefly read as
+  // 'completed', so the picture waits for a short quiet period before it
+  // starts measuring.
+  // Play fast-forwards through the prompt (known context). Racing the
+  // diagram through those steps read as "too fast", so during that stretch
+  // the pipeline rests on Input and the caption says it is reading, sped up.
+  // Step still walks every phase of the prompt. Below the autoGen statement
+  // on purpose (see above).
+  $: reading = autoGen && currentTokens.length > 0 && currentPos <= currentTokens.length
+    ? { done: currentPos, total: currentTokens.length }
+    : null;
+  $: computingNow = $stateStore?.status === 'running' || advanceInFlight;
+  let stageBusy = false;
+  let stageSettle: ReturnType<typeof setTimeout> | null = null;
+  $: {
+    if (stageSettle) clearTimeout(stageSettle);
+    if (computingNow) {
+      stageBusy = true;
     } else {
-      const prevId = inputSequence[inputSequence.length - 1];
-      const piece = tokenizer.decode(prevId, nextId);
-      generatedTokens = [...generatedTokens, { id: nextId, piece }];
-      lastSampledPiece = piece;
+      stageSettle = setTimeout(() => (stageBusy = false), 500);
     }
+  }
 
-    inputSequence = [...inputSequence, nextId];
-    // Prompt tokens are known context — during Play they fast-forward
-    // synchronously (one quick pass per word) instead of stepping every
-    // phase. Step clicks keep the animated generator path.
-    const ok = isPrefill && resume !== 'step'
-      ? controller.advanceFast(nextId)
-      : controller.advance(nextId);
-    if (!ok) {
-      autoGen = false;
-      return;
+
+  // One beat between prompt words during Play — fast enough to reach the
+  // story quickly, slow enough to watch each word land on the tape instead
+  // of the position counter jumping several steps at once.
+  const PREFILL_WORD_MS = 700;
+
+  async function advanceGeneration(resume: 'step' | 'play' | 'auto') {
+    if (!controller || !tokenizer) return;
+    if (resume !== 'step') {
+      if (advanceInFlight) return;
+      advanceInFlight = true;
     }
-    currentToken = nextId;
-    currentPos = controller.getPosition();
+    try {
+      while (true) {
+      const result = controller.state.get().result;
+      if (!result) return;
 
-    if (resume === 'play' || resume === 'auto') {
+      const nextPos = inputSequence.length;
+      const prefillEnd = 1 + currentTokens.length; // BOS + all prompt tokens
+      const isPrefill = nextPos < prefillEnd;
+      const nextId = isPrefill ? currentTokens[nextPos - 1] : argmaxToken(result.logits);
+
+      if (isPrefill) {
+        lastSampledPiece = null;
+      } else {
+        const prevId = inputSequence[inputSequence.length - 1];
+        const piece = tokenizer.decode(prevId, nextId);
+        generatedTokens = [...generatedTokens, { id: nextId, piece }];
+        lastSampledPiece = piece;
+      }
+
+      inputSequence = [...inputSequence, nextId];
+      // Prompt tokens are known context — during Play they run through one
+      // synchronous pass each instead of stepping every phase. Step clicks
+      // keep the animated generator path.
+      const ok = isPrefill && resume !== 'step'
+        ? controller.advanceFast(nextId)
+        : controller.advance(nextId);
+      if (!ok) {
+        autoGen = false;
+        return;
+      }
+      currentToken = nextId;
+      currentPos = controller.getPosition();
+
+      if (resume === 'step') {
+        controller.step();
+        return;
+      }
+
       const keepGoing = autoGen && generatedTokens.length < MAX_GENERATED && nextId !== EOS_ID;
       autoGen = keepGoing;
-      if (keepGoing && isPrefill) {
-        // Remaining prompt words: continue the synchronous fast-forward. The
-        // 'completed' state set by advanceFast cannot drive this itself —
-        // a state.set issued inside a reactive statement is coalesced away.
-        advanceGeneration(resume);
-      } else if (keepGoing) {
-        controller.play();
+      if (!keepGoing) return;
+      if (isPrefill) {
+        // Next prompt word — loop back after a beat. Can't rely on the
+        // 'completed' state to chain this: a state.set issued inside a
+        // reactive statement is coalesced away by Svelte.
+        await new Promise((r) => setTimeout(r, PREFILL_WORD_MS));
+        if (!autoGen) return; // paused during the beat
+        continue;
       }
-    } else if (resume === 'step') {
-      controller.step();
+      controller.play();
+      return;
+      }
+    } finally {
+      if (resume !== 'step') advanceInFlight = false;
     }
   }
 
@@ -395,6 +549,7 @@
     generatedTokens = [];
     // A new run context clears the manual-pick flag so Act 2 auto-picks again.
     userPickedHead = false;
+    userPick = null;
     lastAutoPickKey = '';
     // Start from BOS only: advanceGeneration's prefill branch feeds each
     // prompt token through controller.advance() so the KV cache actually
@@ -525,14 +680,19 @@
           Vitro
         </span>
         <span class="text-hairline-bright font-mono text-xs">/</span>
-        <span class="text-xs text-ink-secondary font-semibold truncate" title="Mechanistic interpretability workbench for stories15M">
-          stories15M · Inside an AI Storyteller
+        <span class="text-xs text-ink-secondary font-semibold truncate">
+          How a small story AI picks its next word
         </span>
       </div>
 
       <!-- Right: Technical Status -->
       <div class="flex items-center gap-3 text-xs font-mono">
-        <a href="#about" class="text-ink-secondary hover:text-ink font-semibold transition-colors">About</a>
+        <button
+          type="button"
+          on:click={() => (tourOpen = true)}
+          class="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 text-ink-secondary hover:text-ink font-semibold underline-offset-4 hover:underline transition-colors"
+        >Tour</button>
+        <a href="#about" class="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 text-ink-secondary hover:text-ink font-semibold underline-offset-4 hover:underline transition-colors">About</a>
         {#if config}
           <div class="flex items-center gap-1.5 text-[11px] bg-slate-100 px-2.5 py-0.5 rounded border border-slate-300">
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
@@ -569,12 +729,26 @@
       <!-- Unified Architectural Layout (Zero Fluff) -->
       <div class="space-y-3">
         <!-- 0. Hero: what this is and what you can do with it -->
-        <HeroSection
-          {step2Label}
-          step2Enabled={generatedTokens.length > 0}
-          on:guideStep={handleGuideStep}
-          on:tour={() => (tourOpen = true)}
-        />
+        <HeroSection>
+          <StoryStage
+            {config}
+            {weights}
+            {tokenizer}
+            tokens={stage.tokens}
+            pos={stage.pos}
+            head={stage.head}
+            mode={stage.mode}
+            experiments={EXPERIMENTS.map(({ id, label }) => ({ id, label }))}
+            activeExperiment={stage.mode === 'example' ? activeExperiment?.id ?? null : null}
+            resetToken={`${experimentId}|${currentPrompt}|${stage.mode}`}
+            busy={stage.mode === 'live' && stageBusy}
+            scanProgress={stage.mode === 'live' ? scanProgress : null}
+            baseline={stage.mode === 'live' ? baselineForActivePos : null}
+            on:play={handleStagePlay}
+            on:experiment={handleStageExperiment}
+            on:explore={handleStageExplore}
+          />
+        </HeroSection>
 
         <!-- Chapters: numbered markers, one idea at a time -->
         <div class="relative space-y-3">
@@ -590,7 +764,7 @@
           <WorkbenchToolbar
             {tokenizer}
             {controller}
-            promptText="Once upon a time"
+            bind:promptText
             {currentPos}
             {generatedTokens}
             highlighted={highlightedTarget === 'controls'}
@@ -611,21 +785,22 @@
           <span class="w-7 h-7 rounded bg-ink text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 relative z-10">2</span>
           <span class="font-serif font-bold text-lg text-ink tracking-tight">Watch it think</span>
           <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
-          <span class="text-[10px] font-sans text-ink-muted">one word's journey through 6 layers, live</span>
-        </div>
-        <NarrativeBar
-          state={$stateStore ?? null}
-          {currentToken}
-          {currentPos}
-          sampledPiece={lastSampledPiece}
-        />
-
-        <!-- 3. Hardware Model Backbone Track -->
+                  </div>
+        <!-- 3. Hardware Model Backbone Track, captioned live by the narrative -->
         <ArchitecturePipeline
-          state={$stateStore ?? null}
+          state={reading ? null : $stateStore ?? null}
           {currentToken}
-          inputPiece={currentInputLabel}
-        />
+          inputPiece={inputLabel(currentPos, positionLabels, currentToken)}
+        >
+          <NarrativeBar
+            slot="caption"
+            state={$stateStore ?? null}
+            {reading}
+            {currentToken}
+            {currentPos}
+            sampledPiece={lastSampledPiece}
+          />
+        </ArchitecturePipeline>
 
         <!-- Mobile act switcher: pick one act at a time on narrow screens -->
         <div class="lg:hidden flex rounded border border-hairline overflow-hidden text-xs font-mono font-bold bg-white shadow-subtle min-h-[44px]">
@@ -634,14 +809,14 @@
             on:click={() => (mobileAct = 1)}
             class={`flex-1 min-h-[44px] px-3 py-2.5 transition-colors flex items-center justify-center active:scale-[0.99] ${mobileAct === 1 ? 'bg-ink text-white font-extrabold' : 'text-ink-secondary hover:text-ink hover:bg-slate-50'}`}
           >
-            Act 1 · Inside
+            Act 1: Inside
           </button>
           <button
             type="button"
             on:click={() => (mobileAct = 2)}
             class={`flex-1 min-h-[44px] px-3 py-2.5 transition-colors border-l border-hairline flex items-center justify-center active:scale-[0.99] ${mobileAct === 2 ? 'bg-ink text-white font-extrabold' : 'text-ink-secondary hover:text-ink hover:bg-slate-50'}`}
           >
-            Act 2 · Experiment
+            Act 2: Experiment
           </button>
         </div>
 
@@ -649,10 +824,9 @@
         <div class={`space-y-3 min-w-0 ${mobileAct === 1 ? '' : 'hidden'} lg:block`}>
           <div id="chapter-3" class="flex flex-wrap items-center gap-2.5 px-1 min-w-0" data-chapter="3">
             <span class="w-7 h-7 rounded bg-ink text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 relative z-10">3</span>
-            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 1 · Look inside</span>
+            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 1: Look inside</span>
             <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
-            <span class="text-[10px] font-sans text-ink-muted">the same six heads appear in every view</span>
-          </div>
+                      </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
             <ResidualStreamView
               stepState={$stateStore?.currentStep ?? null}
@@ -681,42 +855,41 @@
         <div class={`space-y-3 min-w-0 ${mobileAct === 2 ? '' : 'hidden'} lg:block`}>
           <div id="chapter-4" class="flex flex-wrap items-center gap-2.5 px-1 min-w-0" data-chapter="4">
             <span class="w-7 h-7 rounded bg-ink text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 relative z-10">4</span>
-            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 2 · Break it</span>
+            <span class="font-serif font-bold text-lg text-ink tracking-tight">Act 2: Break it</span>
             <span class="flex-1 h-px bg-hairline min-w-[1rem]"></span>
-            <span class="text-[10px] font-sans text-ink-muted">switch a head off, measure what breaks</span>
-          </div>
+                      </div>
           {#if !act2Open}
             <button
               type="button"
               id="panel-act2-teaser"
               on:click={openAct2}
-              class={`w-full flex items-center justify-between gap-4 text-left bg-white border rounded px-4 py-3.5 shadow-subtle transition-all duration-300 hover:border-amber-400 hover:shadow-md group ${
-                act2Hint ? 'ring-2 ring-amber-400/70 border-amber-400 animate-pulse' : 'border-hairline'
+              class={`w-full flex items-center justify-between gap-4 text-left bg-white border rounded px-4 py-3.5 shadow-subtle transition-all duration-300 hover:border-ink hover:shadow-md group ${
+                act2Hint ? 'ring-4 ring-ink/20 border-ink' : 'border-hairline'
               }`}
             >
               <span class="min-w-0">
-                <span class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-accent-bronze">Act 2</span>
+                <span class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-ink-secondary">Act 2</span>
                 <span class="block text-sm font-bold text-ink font-serif mt-0.5">Now try breaking it</span>
                 <span class="block text-[11px] text-ink-secondary font-sans mt-0.5">
                   {#if act2Hint}
-                    Now switch a head off and see what changes.
+                    Now switch one part off and see what changes.
                   {:else}
-                    Switch one attention head off and see what changes.
+                    Switch one part off and see what changes.
                   {/if}
                 </span>
               </span>
-              <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold font-mono text-accent-bronze group-hover:text-amber-800 border border-amber-300 group-hover:border-amber-500 rounded px-3 py-2 transition-colors">
+              <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold font-mono text-ink border border-ink group-hover:bg-ink group-hover:text-white rounded px-3 py-2 transition-colors">
                 Open →
               </span>
             </button>
           {:else}
             {#if showTryAnother}
-              <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded px-2 py-1">
-                <span class="text-[10px] font-sans font-medium text-amber-900">Now try another square.</span>
+              <div class="flex items-center justify-between gap-2 bg-white border border-ink rounded px-2 py-1">
+                <span class="text-[10px] font-sans font-medium text-ink">Now try another square.</span>
                 <button
                   type="button"
                   on:click={() => (showTryAnother = false)}
-                  class="text-amber-700 hover:text-amber-950 text-[10px] font-mono font-bold px-1"
+                  class="text-ink-secondary hover:text-ink text-[10px] font-mono font-bold px-1"
                   aria-label="Dismiss hint"
                 >✕</button>
               </div>
@@ -739,6 +912,7 @@
               on:headSelect={(e) => {
                 activeSeveredHead = e.detail.head;
                 userPickedHead = true;
+                userPick = e.detail;
                 showTryAnother = false;
               }}
             />
@@ -754,48 +928,53 @@
           <div class="space-y-3">
             <div>
               <h3 class="font-bold text-ink mb-0.5">What question this explores</h3>
-              <p>[ONE-SENTENCE RESEARCH QUESTION]</p>
+              <p>
+                Does switching off one part of a small language model and seeing whether the
+                next word changes help newcomers understand what that part does?
+              </p>
             </div>
             <div>
               <h3 class="font-bold text-ink mb-0.5">What it is</h3>
               <p>
-                Vitro is a workbench that runs a tiny language model live on this page and lets you
-                take it apart. Press Play and watch the model build a story one word at a time —
-                then switch off individual attention heads and measure exactly what each one was
-                doing.
+                Vitro runs a tiny language model on this page. Press Play and it writes a story
+                one word at a time. Then you can switch off one of its parts and see whether the
+                next word changes.
               </p>
             </div>
             <div>
               <h3 class="font-bold text-ink mb-0.5">How it works</h3>
               <p>
-                The model is <strong>stories15M</strong> — roughly 15.2 million parameters, 6 layers
-                with 6 attention heads each, a 288-dimensional working vector, and a 32,000-token
-                vocabulary. A TypeScript port of its forward pass runs entirely in your browser on
+                The model is <strong>stories15M</strong>, with roughly 15.2 million parameters, 6 layers
+                with 6 attention heads (the "parts") each, 288 numbers of working memory per word,
+                and a 32,000-word vocabulary. A TypeScript port of its forward pass runs entirely in your browser on
                 typed arrays; after the one-time ~58&nbsp;MB download, no computation touches a server.
               </p>
               <p class="mt-1.5">
                 "Switching off" a head is <strong>zero ablation</strong>: the head's 48-dimensional
                 output slice is set to zero at the attention block's output, before the output
-                projection — at every position of the story so far — and the whole forward pass is
-                re-run. The difference between the two runs is what that head was contributing.
+                projection, at every position of the story so far. Then the whole forward pass is
+                re-run. The difference between the two runs is what that head added on this prompt.
               </p>
             </div>
           </div>
           <div class="space-y-3">
             <div>
-              <h3 class="font-bold text-ink mb-0.5">How it differs from existing explainers</h3>
-              <p>[HOW THIS DIFFERS FROM EXISTING TOOLS]</p>
+              <h3 class="font-bold text-ink mb-0.5">Why switch parts off</h3>
+              <p>
+                Most explainers walk you through how a model works. Here you can also try it:
+                switch off one part and see what happens to the next word.
+              </p>
             </div>
             <div>
               <h3 class="font-bold text-ink mb-0.5">Limitations</h3>
               <p>
-                Impact numbers are a sensitivity probe, not a circuit claim: they measure one head on
-                one prompt at one position. Zero ablation can push activations outside what the model
-                saw in training, and later layers can partly compensate for a removed head, so
+                Each result measures one part, on one prompt, at one position. It does not show
+                how parts work together. Zero ablation can push activations outside what the model
+                saw in training, and later layers can partly make up for a removed part, so
                 measured importance can be understated.
               </p>
               <p class="mt-1.5">
-                A word flip at a close call — where the top word's lead was small to begin with —
+                A word flip at a close call, where the top word's lead was small to begin with,
                 is weaker evidence than a flip at a position where the model was confident.
               </p>
               <p class="mt-1.5">
@@ -805,43 +984,43 @@
             <div>
               <h3 class="font-bold text-ink mb-0.5">Credits</h3>
               <p>
-                Built by Henry Onilude. [LINK TO CODE / WRITE-UP]
+                Built by Henry Onilude. Code: <a href="https://github.com/HenryOnilude/vitroml" class="text-ink hover:text-black underline underline-offset-2" target="_blank" rel="noopener">https://github.com/HenryOnilude/vitroml</a>
               </p>
             </div>
           </div>
         </div>
 
-        <!-- Glossary: the friendly names used in the panels, translated -->
+        <!-- Glossary: the plain words used on the page and their technical names -->
         <div class="mt-4 pt-3 border-t border-hairline">
-          <h3 class="font-bold text-ink text-xs mb-2">The friendly names, translated</h3>
+          <h3 class="font-bold text-ink text-xs mb-2">If you know the technical terms</h3>
           <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5 text-xs font-sans">
             <div>
-              <dt class="font-semibold text-slate-900">Brain Parts <span class="font-mono font-normal text-ink-muted">→ attention heads</span></dt>
-              <dd class="text-slate-700">The 36 small units (6 per layer) that decide which earlier words to look at.</dd>
+              <dt class="font-semibold text-slate-900">Part <span class="font-normal text-ink-muted">(attention head)</span></dt>
+              <dd class="text-slate-700">One of 36 small units, 6 per layer, that decide which earlier words to look at.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Working Vector <span class="font-mono font-normal text-ink-muted">→ residual stream</span></dt>
-              <dd class="text-slate-700">The 288 numbers every layer reads from and writes back into — the running state of the guess.</dd>
+              <dt class="font-semibold text-slate-900">Working memory <span class="font-normal text-ink-muted">(residual stream)</span></dt>
+              <dd class="text-slate-700">The 288 numbers every layer reads from and writes back into.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Attention Field <span class="font-mono font-normal text-ink-muted">→ attention weights</span></dt>
-              <dd class="text-slate-700">How strongly each head attends to each earlier word at this step.</dd>
+              <dt class="font-semibold text-slate-900">Where each part looks <span class="font-normal text-ink-muted">(attention weights)</span></dt>
+              <dd class="text-slate-700">How much each part looks at each earlier word at this step.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Memory <span class="font-mono font-normal text-ink-muted">→ MLP / feed-forward layer</span></dt>
+              <dt class="font-semibold text-slate-900">Memory <span class="font-normal text-ink-muted">(MLP or feed-forward layer)</span></dt>
               <dd class="text-slate-700">The per-layer block that mixes in learned story patterns after attention runs.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Watch it think <span class="font-mono font-normal text-ink-muted">→ forward pass</span></dt>
+              <dt class="font-semibold text-slate-900">Watch it think <span class="font-normal text-ink-muted">(forward pass)</span></dt>
               <dd class="text-slate-700">One full run of the model over the current word to produce a next-word guess.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Switch off <span class="font-mono font-normal text-ink-muted">→ (zero) ablation</span></dt>
-              <dd class="text-slate-700">Setting a head's 48 output numbers to zero and re-running to see what changes.</dd>
+              <dt class="font-semibold text-slate-900">Switch off <span class="font-normal text-ink-muted">(zero ablation)</span></dt>
+              <dd class="text-slate-700">Setting a part's 48 output numbers to zero and running the model again.</dd>
             </div>
             <div>
-              <dt class="font-semibold text-slate-900">Score / confidence <span class="font-mono font-normal text-ink-muted">→ logits / probabilities</span></dt>
-              <dd class="text-slate-700">Logits are the raw pre-softmax scores for all 32,000 words; probabilities are those scores normalized to 0–100%.</dd>
+              <dt class="font-semibold text-slate-900">Score and percentage <span class="font-normal text-ink-muted">(logits and probabilities)</span></dt>
+              <dd class="text-slate-700">Logits are the raw scores for all 32,000 words. Probabilities turn them into percentages that add up to 100.</dd>
             </div>
           </dl>
         </div>
@@ -858,8 +1037,8 @@
       {#each [
         { n: 1, label: 'Give it a story start' },
         { n: 2, label: 'Watch it think' },
-        { n: 3, label: 'Act 1 · Look inside' },
-        { n: 4, label: 'Act 2 · Break it' },
+        { n: 3, label: 'Act 1: Look inside' },
+        { n: 4, label: 'Act 2: Break it' },
       ] as ch}
         <a
           href={`#chapter-${ch.n}`}
@@ -895,10 +1074,10 @@
   <!-- High-Contrast Technical Telemetry Footer -->
   <footer class="border-t border-hairline py-3 px-4 sm:px-6 bg-white text-xs font-mono">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 min-w-0">
-      <span class="text-slate-800 font-bold">15.2M Parameters · 6 Layers · 6 Heads · d=288</span>
+      <span class="text-slate-800 font-bold">stories15M: 15.2M parameters, 6 layers, 6 parts per layer</span>
       <span class="flex items-center gap-3 min-w-0">
         <a href="#about" class="text-ink-secondary hover:text-ink font-semibold transition-colors">About this project</a>
-        <span class="text-slate-900 font-extrabold">Token {currentToken} · Position {currentPos}</span>
+        <span class="text-slate-900 font-extrabold">Position {currentPos}, token {currentToken}</span>
       </span>
     </div>
   </footer>

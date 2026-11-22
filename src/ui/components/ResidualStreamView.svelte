@@ -48,13 +48,13 @@
   const ghostV = (i: number) =>
     Math.sin(i * 0.31) * Math.cos(i * 0.117) + Math.sin(i * 1.71) * 0.3;
 
-  // Crameri `vik` diverging ramp: navy (negative) → ash (zero) → rust-ochre (positive)
+  // Neutral magnitude ramp: the bar's direction already shows its sign, so
+  // colour only shows size (light = small, ink = large). Keeps blue, green,
+  // orange and vermilion free for their page-wide meanings.
   const VIK_STOPS: [number, [number, number, number]][] = [
-    [-1.0, [0x00, 0x12, 0x61]],
-    [-0.5, [0x30, 0x7d, 0xa6]],
-    [0.0,  [0xec, 0xe5, 0xe0]],
-    [0.5,  [0xc3, 0x72, 0x43]],
-    [1.0,  [0x59, 0x00, 0x08]],
+    [-1.0, [0x11, 0x12, 0x15]],
+    [0.0,  [0xc9, 0xcb, 0xd0]],
+    [1.0,  [0x11, 0x12, 0x15]],
   ];
 
   function vikColor(t: number): string {
@@ -68,7 +68,7 @@
         return `rgb(${c[0]},${c[1]},${c[2]})`;
       }
     }
-    return 'rgb(89,0,8)';
+    return 'rgb(17,18,21)';
   }
 
   let bars: BarData[] = [];
@@ -257,24 +257,24 @@
     a.kind === 'head' ? `L${a.layer}:H${a.head}` : a.kind === 'ffn' ? 'the FFN' : 'norm rescale';
 </script>
 
-<div class={`bg-white border rounded p-3 shadow-subtle flex flex-col justify-between transition-all duration-300 ${focusMode === 'attention' ? 'border-hairline opacity-60 grayscale-[0.3]' : 'border-hairline'} ${focusMode === 'prediction' ? 'ring-2 ring-amber-400/60' : ''}`}>
+<div class={`bg-white border rounded p-3 shadow-subtle flex flex-col justify-between transition-all duration-300 ${focusMode === 'attention' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'ring-2 ring-guess-line/60' : ''}`}>
   <!-- Header & Metric Badges with High-Contrast Typography -->
   <div class="flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
     <div class="flex flex-wrap items-center gap-2 min-w-0">
       <span
         class="text-ink font-serif font-bold text-[15px] tracking-tight"
-        title="Technical term: Working Vector / Residual Stream. The 288 numbers each layer reads from and writes back into."
-      >Working Memory</span>
+        title="Technical name: residual stream"
+      >Working memory</span>
       <span class="text-slate-300 font-bold">/</span>
       {#if viewMode === 'delta' && stepState}
         <span class="text-ink-secondary font-sans font-semibold text-xs">
           Changes written by L{stepState.layer} {stepState.phase === 'post-attention' ? 'Attention' : 'Memory'}
         </span>
       {:else}
-        <span class="text-ink-secondary font-sans font-semibold text-xs"><span class="font-semibold">Working Vector</span> · 288 Numbers</span>
+        <span class="text-ink-secondary font-sans font-semibold text-xs">288 numbers</span>
       {/if}
       {#if stepState}
-        <span class="text-amber-950 font-bold bg-amber-100/80 border border-amber-300 px-2.5 py-0.5 rounded text-[10px]">
+        <span class={`font-bold border px-2.5 py-0.5 rounded text-[10px] ${stepState.phase === 'post-attention' ? 'bg-look-tint border-look text-look-text' : 'bg-memory-tint border-memory text-memory-text'}`}>
           L{stepState.layer} · {stepState.phase === 'post-attention' ? 'Attention' : 'Memory'}
         </span>
       {/if}
@@ -287,7 +287,7 @@
         <button
           on:click={() => (viewMode = 'stream')}
           class={`px-3 py-1.5 sm:py-0.5 transition-colors active:scale-95 ${viewMode === 'stream' ? 'bg-ink text-white font-extrabold' : 'bg-white text-ink-secondary hover:text-ink'}`}
-          title="The running vector as it currently stands"
+          title="The numbers as they are now"
         >
           x
         </button>
@@ -295,13 +295,13 @@
           on:click={() => (viewMode = 'delta')}
           disabled={!deltaData}
           class={`px-3 py-1.5 sm:py-0.5 transition-colors disabled:opacity-40 active:scale-95 ${viewMode === 'delta' ? 'bg-ink text-white font-extrabold' : 'bg-white text-ink-secondary hover:text-ink'}`}
-          title="What this step added or removed from the vector"
+          title="What this step changed"
         >
           Δx
         </button>
       </div>
 
-      <div class="flex items-center gap-1 font-mono" title="Overall length of the vector">
+      <div class="flex items-center gap-1 font-mono" title="Overall size of the numbers">
         <span class="text-slate-600 font-bold text-[11px]">Size:</span>
         <span class="text-ink font-bold">{stats.norm.toFixed(2)}</span>
       </div>
@@ -317,7 +317,7 @@
   </div>
 
   <p class="text-xs font-sans font-medium text-slate-900 mb-1">
-    The token's 288 working numbers, rewritten at every stage.
+    The word's 288 numbers. Every layer changes them.
   </p>
   <details class="text-xs mb-2">
     <summary class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-sans font-semibold text-slate-700 hover:text-ink hover:bg-slate-100 active:bg-slate-200 px-2 py-1 rounded transition select-none">
@@ -330,10 +330,10 @@
         <text x={28 + i * 52} y="17.5" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#334155">H{i}</text>
         <text x={28 + i * 52} y="32" text-anchor="middle" font-size="6.5" font-family="monospace" fill="#64748b">48 numbers</text>
       {/each}
-      <text x="4" y="45" font-size="7" font-family="monospace" fill="#64748b">288 channels, grouped into the same six head slices as the Circuit Map</text>
+      <text x="4" y="45" font-size="7" font-family="monospace" fill="#64748b">288 numbers, in six groups of 48, one group per part</text>
     </svg>
     <p class="font-sans font-medium text-slate-900 leading-relaxed mt-1.5 pl-1">
-      The token's working notes. Every layer reads these 288 numbers and writes changes back into them. The shaded bands group the numbers into the same six head slices you see as Attention Field rows and as Circuit Map squares.
+      Every layer reads these 288 numbers and writes changes back into them. The shaded bands split them into six groups of 48, one for each part. They are the same six parts as the rows on the right and the squares in Act 2.
     </p>
   </details>
 
@@ -358,7 +358,7 @@
             y={0}
             width={xWidth}
             height={CHART_HEIGHT}
-            fill="#b91c1c"
+            fill="#D55E00"
             opacity="0.08"
           />
           <line
@@ -366,7 +366,7 @@
             y1={1}
             x2={xStart + xWidth}
             y2={1}
-            stroke="#b91c1c"
+            stroke="#D55E00"
             stroke-width="2"
           />
         {:else if hIdx % 2 === 1}
@@ -430,7 +430,7 @@
         {/each}
       {/if}
 
-      <!-- Bars: Precision Deep Blue (#2563eb) positive, Precision Rose (#e11d48) negative -->
+      <!-- Bars: neutral ink ramp, sign shown by direction -->
       {#each bars as bar}
         {@const barWidth = CHART_WIDTH / bars.length}
         {@const isHeadFocused = highlightedHead !== null && bar.headIndex === highlightedHead}
@@ -463,7 +463,7 @@
     {#if !stepState}
       <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
         <span class="text-[11px] font-sans font-medium text-slate-900 bg-white/80 px-2 py-0.5 rounded">
-          Faint bars preview the shape. Press Step or Play and real values land here, one layer at a time
+          Press Step or Play to fill this in, one layer at a time
         </span>
       </div>
     {/if}
@@ -486,10 +486,10 @@
             highlightedHead === hIdx
               ? 'text-ink font-black'
               : severedHead === hIdx
-              ? 'text-accent-rust font-extrabold'
+              ? 'text-off-text font-extrabold'
               : ''
           }`}
-          title={`Head ${hIdx}'s slice of the vector: channels ${hIdx * 48} to ${hIdx * 48 + 47}${severedHead === hIdx ? ' · currently turned off in Act 2' : ''}`}
+          title={`Part H${hIdx}: numbers ${hIdx * 48} to ${hIdx * 48 + 47}${severedHead === hIdx ? ', switched off in Act 2' : ''}`}
         >
           H{hIdx}{severedHead === hIdx ? ' ✕' : ''}
         </span>
@@ -501,20 +501,13 @@
   <div class="mt-2.5 pt-2 border-t border-hairline text-[11px] font-mono min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-y-1 gap-x-2 min-w-0">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-800" title="Technical term: Logit Lens. Translates intermediate working memory into top vocabulary guesses at each layer.">Thought Evolution (Best Guess)</span>
-        <span class="text-slate-300 font-bold">·</span>
-        <span class="text-slate-600 font-sans font-medium">watch the model's guess mature across layers</span>
+        <span class="text-[10px] font-bold tracking-wide text-slate-800" title="Technical name: logit lens">Best guess after each layer</span>
       </div>
 
       <div class="flex items-center gap-3 text-slate-800 font-bold">
-        <span class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded shadow-sm" style="background: #c37243"></span>
-          <span>above 0</span>
-        </span>
-        <span class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded shadow-sm" style="background: #307da6"></span>
-          <span>below 0</span>
-        </span>
+        <span>↑ above 0</span>
+        <span>↓ below 0</span>
+        <span class="font-medium text-ink-secondary">darker = bigger</span>
       </div>
     </div>
 
@@ -541,13 +534,13 @@
                   dispatch('selectHead', { layer: layerNum, head: mappedHead });
                 }
               }}
-              class="flex flex-col items-center px-2 py-1 rounded border transition-all duration-200 {isLatest ? 'border-amber-500 bg-amber-50/80 shadow-sm ring-1 ring-amber-400' : 'border-slate-200 bg-slate-50'} {mappedHead !== null ? 'cursor-pointer hover:border-amber-400 hover:shadow-xs active:scale-95' : ''}"
-              title={mappedHead !== null ? `Click to inspect L${layerNum}:H${mappedHead} attention rays · Top guess: "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)` : `${entry.label}: top guess "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}% confidence)`}
+              class="flex flex-col items-center px-2 py-1 rounded border transition-all duration-200 {isLatest ? 'border-guess-line bg-guess-tint shadow-sm ring-1 ring-guess-line/40' : 'border-slate-200 bg-slate-50'} {mappedHead !== null ? 'cursor-pointer hover:border-ink hover:shadow-xs active:scale-95' : ''}"
+              title={mappedHead !== null ? `Click to see where part L${layerNum}:H${mappedHead} looks. Best guess here: "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)` : `${entry.label}: best guess "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)`}
             >
-              <span class="text-[8px] font-bold uppercase tracking-wider {isLatest ? 'text-amber-900 font-extrabold' : 'text-slate-500'}">{displayLabel}</span>
+              <span class="text-[8px] font-bold uppercase tracking-wider {isLatest ? 'text-guess-text font-extrabold' : 'text-ink-muted'}">{displayLabel}</span>
               <span class="text-xs font-bold font-sans whitespace-nowrap text-ink">{top?.tokenPiece ? `"${top.tokenPiece.trim()}"` : '·'}</span>
               {#if pct !== null}
-                <span class="text-[9px] font-mono font-semibold {isLatest ? 'text-amber-800 font-bold' : 'text-slate-500'}">{pct}%</span>
+                <span class="text-[9px] font-mono font-semibold {isLatest ? 'text-guess-text font-bold' : 'text-ink-muted'}">{pct}%</span>
               {/if}
             </div>
             {#if !isLatest}
@@ -564,12 +557,12 @@
             viewBox="0 0 58 22"
             class="w-14 h-[22px] shrink-0"
             role="img"
-            title="How a guess appears: the 288 numbers are scored against all 32,000 vocabulary words, and the highest scores win"
+            title="The 288 numbers are scored against all 32,000 words. The highest score is the guess."
           >
             <rect x="2" y="4" width="6" height="14" rx="1.5" fill="#334155" />
             {#each [2, 5.5, 9, 12.5, 16, 19.5] as y, i}
-              <line x1="10" y1="11" x2="42" y2={y} stroke={i === 0 ? '#d97706' : '#cbd5e1'} stroke-width="1" />
-              <rect x="43" y={y - 1} width={i === 0 ? 11 : 5} height="2" rx="1" fill={i === 0 ? '#d97706' : '#cbd5e1'} />
+              <line x1="10" y1="11" x2="42" y2={y} stroke={i === 0 ? '#ac7700' : '#cbd5e1'} stroke-width="1" />
+              <rect x="43" y={y - 1} width={i === 0 ? 11 : 5} height="2" rx="1" fill={i === 0 ? '#ac7700' : '#cbd5e1'} />
             {/each}
             <text x="44" y="21.5" font-size="5" font-family="monospace" fill="#94a3b8">32k</text>
           </svg>
@@ -580,7 +573,7 @@
               <span class="text-slate-900 font-bold font-sans">{pred.tokenPiece}</span>
               <span class="text-slate-700 font-mono text-[10px] font-bold">{pred.logit.toFixed(1)}</span>
               {#if delta !== null}
-                <span class="text-[9px] font-bold {delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
+                <span class="text-[9px] font-bold text-ink">
                   {delta >= 0 ? '▲' : '▼'}{Math.abs(delta).toFixed(1)}
                 </span>
               {/if}
@@ -602,8 +595,8 @@
             {#if why.leader.kind === 'head'}<button
                 type="button"
                 on:click={() => dispatch('selectHead', { layer: why.leader.layer, head: why.leader.head })}
-                class="font-mono font-bold text-accent-bronze underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
-                title="Select this head in the Circuit Map"
+                class="font-mono font-bold text-ink underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
+                title="Pick this part in Act 2"
               >L{why.leader.layer}:H{why.leader.head}</button>{:else}<strong class="font-mono">{attrLabel(why.leader)}</strong>{/if}
             ({why.leader.effect >= 0 ? '+' : ''}{why.leader.effect.toFixed(1)}).
           {/if}
@@ -612,19 +605,19 @@
             {#if why.against.kind === 'head'}<button
                 type="button"
                 on:click={() => dispatch('selectHead', { layer: why.against.layer, head: why.against.head })}
-                class="font-mono font-bold text-accent-bronze underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
-                title="Select this head in the Circuit Map"
+                class="font-mono font-bold text-ink underline decoration-dotted underline-offset-2 hover:text-ink transition-colors"
+                title="Pick this part in Act 2"
               >L{why.against.layer}:H{why.against.head}</button>{:else}<strong class="font-mono">{attrLabel(why.against)}</strong>{/if}
             ({why.against.effect.toFixed(1)}).
           {/if}
           <span
             class="text-ink-muted cursor-help border-b border-dotted border-ink-muted"
-            title="Exact: these contributions plus a norm-rescale term sum to the real change in this logit difference. Not proven: that each contributor caused the change — switching the head off tests it."
+            title="Exact: these contributions plus a norm-rescale term sum to the real change in this logit difference. It does not prove that each one caused the change. Switching the part off tests that."
           >exact.</span>
         </p>
       {/if}
     {:else}
-      <p class="mt-2 text-slate-800 font-medium leading-relaxed">Step the model forward. After each stage, this vector is scored against the vocabulary and the model's top guess appears here, evolving with depth</p>
+      <p class="mt-2 text-slate-800 font-medium leading-relaxed">Press Step or Play. After each layer, the model's best guess so far appears here.</p>
     {/if}
   </div>
 </div>

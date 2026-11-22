@@ -40,13 +40,13 @@
     return trimmed.length > 0 ? `"${trimmed}"` : `#${p.id}`;
   }
 
-  // cividis sequential ramp: perceptually-uniform, colorblind-safe attention weights
+  // Sequential "looking back" ramp in the page's attention blue (Okabe–Ito
+  // #0072B2 at the middle): one hue, lightness carries the weight, so it reads
+  // the same with any colour vision.
   const CIVIDIS_STOPS: [number, [number, number, number]][] = [
-    [0.0,  [0x00, 0x22, 0x4e]],
-    [0.25, [0x43, 0x4e, 0x6c]],
-    [0.5,  [0x7d, 0x7c, 0x78]],
-    [0.75, [0xbc, 0xae, 0x6c]],
-    [1.0,  [0xfe, 0xe8, 0x38]],
+    [0.0,  [0xe8, 0xf2, 0xf9]],
+    [0.5,  [0x00, 0x72, 0xb2]],
+    [1.0,  [0x00, 0x30, 0x4f]],
   ];
 
   function cividis(t: number): string {
@@ -70,23 +70,22 @@
   }
 </script>
 
-<div class={`bg-white border rounded p-3 shadow-subtle h-full flex flex-col transition-all duration-300 ${focusMode === 'attention' ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-hairline'} ${focusMode === 'memory' ? 'border-hairline opacity-60 grayscale-[0.3]' : 'border-hairline'} ${focusMode === 'prediction' ? 'border-hairline opacity-60 grayscale-[0.3]' : 'border-hairline'}`}>
+<div class={`bg-white border rounded p-3 shadow-subtle h-full flex flex-col transition-all duration-300 ${focusMode === 'attention' ? 'border-look ring-2 ring-look/30' : 'border-hairline'} ${focusMode === 'memory' ? 'border-hairline grayscale' : 'border-hairline'} ${focusMode === 'prediction' ? 'border-hairline grayscale' : 'border-hairline'}`}>
   <div class="flex flex-wrap items-center justify-between gap-y-1 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-      <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Technical term: Attention Field. Shows where each of the 6 attention heads looks back across earlier words.">Where It Looks Back</span>
+      <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Technical name: attention weights">Where each part looks</span>
       <span class="text-slate-300 font-bold">/</span>
       <span class="text-ink-secondary font-sans font-semibold text-xs">
-        <span class="font-semibold">Attention Field</span> ·
         {#if lastAttn}
-          Layer {lastAttn.layer} · looks back over {lastAttn.pos + 1} token{lastAttn.pos === 0 ? '' : 's'}
+          Layer {lastAttn.layer}, looking back over {lastAttn.pos + 1} word{lastAttn.pos === 0 ? '' : 's'}
         {:else}
-          6 heads · waiting for the first attention pass
+          6 parts, waiting for the first look back
         {/if}
       </span>
     </div>
     <span
       class="flex items-center gap-1 shrink-0"
-      title="Color scale: each row is one head; brighter cells get more of that head's attention"
+      title="Each row is one part. Darker cells get more of its attention."
     >
       <span class="text-[9px] font-bold text-ink-muted uppercase tracking-wider">weak</span>
       <svg viewBox="0 0 64 8" class="w-16 h-2 rounded-[2px] overflow-hidden" aria-hidden="true">
@@ -99,7 +98,7 @@
   </div>
 
   <p class="text-xs font-sans font-medium text-slate-900 mb-1">
-    Each row is one head, showing where it looked.
+    Each row is one part, showing where it looked.
   </p>
   <details class="text-xs mb-2">
     <summary class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-sans font-semibold text-slate-700 hover:text-ink hover:bg-slate-100 active:bg-slate-200 px-2 py-1 rounded transition select-none">
@@ -112,15 +111,15 @@
       <text x="33" y="44" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="white">The</text>
       <rect x="60" y="30" width="46" height="20" rx="4" fill="#334155" />
       <text x="83" y="44" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="white">little</text>
-      <rect x="114" y="30" width="40" height="20" rx="4" fill="#d97706" />
+      <rect x="114" y="30" width="40" height="20" rx="4" fill="#111215" />
       <text x="134" y="44" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="white">girl</text>
-      <path d="M134 28 C 134 8, 33 8, 33 28" fill="none" stroke="#d97706" stroke-width="1.6" opacity="0.8" />
-      <path d="M134 28 C 134 14, 83 14, 83 28" fill="none" stroke="#d97706" stroke-width="1.2" opacity="0.5" />
+      <path d="M134 28 C 134 8, 33 8, 33 28" fill="none" stroke="#0072B2" stroke-width="1.6" opacity="0.9" />
+      <path d="M134 28 C 134 14, 83 14, 83 28" fill="none" stroke="#0072B2" stroke-width="1.2" opacity="0.55" />
       <text x="170" y="36" font-size="7.5" font-family="monospace" fill="#64748b">"girl" looks back at "The" and "little"</text>
-      <text x="170" y="47" font-size="7.5" font-family="monospace" fill="#64748b">each row below = one head doing this</text>
+      <text x="170" y="47" font-size="7.5" font-family="monospace" fill="#64748b">each row below is one part doing this</text>
     </svg>
     <p class="font-sans font-medium text-slate-900 leading-relaxed mt-1.5 pl-1">
-      Each row is one attention head, the same six heads as the Circuit Map squares. It shows which earlier tokens that head looks at. The outlined cell is its favorite, and the arrow names its top focus.
+      Each row is one part, the same six parts as the squares in Act 2. It shows which earlier words that part looks at. The outlined cell is the word it looks at most, also named on the right.
     </p>
   </details>
 
@@ -130,7 +129,7 @@
       <div class="space-y-1" aria-hidden="true">
         {#each Array(6) as _, h}
           <div class="flex items-center gap-2">
-            <span class="text-[9px] font-mono font-bold w-6 shrink-0 text-slate-300">–</span>
+            <span class="w-6 shrink-0"></span>
             <div class="flex-1 flex gap-[2px]">
               {#each Array(8) as _, t}
                 {@const w = Math.exp(-Math.pow(t - (1.4 + h * 0.95), 2) / 2.6)}
@@ -143,7 +142,7 @@
       </div>
       <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
         <span class="text-[11px] font-sans font-medium text-slate-900 bg-white/85 px-2 py-0.5 rounded text-center max-w-xs">
-          Ghost rows preview the layout. Step into a layer's attention phase and each row lights up, showing where that head looked.
+          Press Step or Play. Each row fills in when the model looks back.
         </span>
       </div>
     </div>
@@ -154,7 +153,7 @@
         {@const isSevered = severedHead === h}
         {@const focus = argmax(row)}
         <div class={`flex items-center gap-2 transition-opacity ${highlightedHead !== null && !isHighlighted ? 'opacity-30' : ''}`}>
-          <span class={`text-[9px] font-mono font-bold w-6 shrink-0 ${isSevered ? 'text-accent-rust' : isHighlighted ? 'text-accent-bronze' : 'text-ink-muted'}`} title={isSevered ? `Head ${h} is turned off in the experiment` : undefined}>
+          <span class={`text-[9px] font-mono font-bold w-6 shrink-0 ${isSevered ? 'text-off-text' : isHighlighted ? 'text-look-text' : 'text-ink-muted'}`} title={isSevered ? `Part H${h} is switched off in Act 2` : undefined}>
             H{h}{isSevered ? ' ✕' : ''}
           </span>
           <div class="flex-1 flex gap-[2px]">

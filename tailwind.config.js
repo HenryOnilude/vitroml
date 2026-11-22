@@ -37,7 +37,7 @@ export default {
           DEFAULT: '#111215',
           secondary: '#4b4e56',
           tertiary: '#5f6370',
-          muted: '#767a85',
+          muted: '#5f6370',     // 4.7:1 or better on every surface it sits on (WCAG 1.4.3)
           faint: '#a6abb8',
         },
         accent: {
@@ -50,6 +50,13 @@ export default {
           rust: '#b91c1c',        // ablation cut / severed pathway
           emerald: '#047857',
         },
+        // Semantic palette (Okabe–Ito hues, one meaning each). DEFAULT is for
+        // lines and fills; `text` is a darker shade of the same hue that passes
+        // 4.5:1 for small text on white and on the canvas.
+        look: { DEFAULT: '#0072B2', text: '#005b8e', tint: '#e8f2f9' },      // looking back (attention)
+        memory: { DEFAULT: '#009E73', text: '#007656', tint: '#e6f5ef' },    // recalling patterns (FFN)
+        guess: { DEFAULT: '#E69F00', line: '#ac7700', text: '#8a5f00', tint: '#fdf3dc' }, // the next-word guess
+        off: { DEFAULT: '#D55E00', text: '#aa4b00', tint: '#fbeee6' },       // switched off (ablation)
         // Crameri vik diverging ramp: residual-stream activations
         vik: {
           neg100: '#001261',
