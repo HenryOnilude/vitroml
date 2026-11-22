@@ -56,14 +56,13 @@
 <div
   id="panel-circuit-map"
   class={`bg-white border rounded p-3 shadow-subtle transition-all duration-300 ${
-    highlighted ? 'border-amber-500 ring-2 ring-amber-400/70' : 'border-hairline'
+    highlighted ? 'border-ink ring-2 ring-ink/25' : 'border-hairline'
   }`}
 >
   <div class="flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 pb-2 mb-2 border-b border-hairline text-xs font-mono min-w-0">
     <div class="flex flex-wrap items-center gap-2 min-w-0">
-      <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Circuit Map: all 36 attention heads arranged by layer and head index.">Brain Parts</span>
-      <span class="text-hairline-bright">•</span>
-      <span class="text-ink-secondary font-sans text-xs"><span class="font-semibold">Circuit Map</span> (36 Heads)</span>
+      <span class="text-ink font-serif font-bold text-[15px] tracking-tight" title="Technical name: attention heads">All 36 parts</span>
+      <span class="text-ink-secondary font-sans text-xs">6 layers, 6 parts each</span>
     </div>
 
     <!-- Minimal legend -->
@@ -73,24 +72,24 @@
         <span class="text-ink-secondary">Selected</span>
       </span>
       <span class="flex items-center gap-1.5">
-        <span class="w-2.5 h-2.5 rounded shadow-sm" style="background: #b91c1c; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.25) 0 2px, transparent 2px 4px)"></span>
-        <span class="text-accent-rust font-medium">Off</span>
+        <span class="w-2.5 h-2.5 rounded shadow-sm" style="background: #aa4b00; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.25) 0 2px, transparent 2px 4px)"></span>
+        <span class="text-off-text font-medium">Off</span>
       </span>
       <span class="flex items-center gap-1.5">
         <span class="w-2.5 h-2.5 rounded border border-hairline-bright" style="background: rgba(17,18,21,0.35)"></span>
-        <span class="text-ink-secondary">Impact if turned off</span>
+        <span class="text-ink-secondary">Darker: bigger change when off</span>
       </span>
       {#if suggestedLayer !== null && suggestedHead !== null}
         <span class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded ring-2 ring-amber-500 ring-offset-1 border border-hairline"></span>
-          <span class="text-amber-700 font-medium">Biggest lever</span>
+          <span class="w-2.5 h-2.5 rounded ring-2 ring-ink ring-offset-1 border border-hairline"></span>
+          <span class="text-ink font-medium">Biggest change</span>
         </span>
       {/if}
     </div>
   </div>
 
   <p class="text-xs font-sans font-medium text-slate-900 mb-1">
-    Each square is one attention head. Darker = switching it off changes the output more.
+    Each square is one part. The darker it is, the more the next word changes when it is off.
   </p>
   <details class="text-xs mb-2">
     <summary class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-sans font-semibold text-slate-700 hover:text-ink hover:bg-slate-100 active:bg-slate-200 px-2 py-1 rounded transition select-none">
@@ -98,7 +97,7 @@
       <span>What's this?</span>
     </summary>
     <p class="font-sans font-medium text-slate-900 leading-relaxed mt-1.5 pl-1">
-      Each square is one attention head (<span class="font-mono">layer:head</span>). The shading shows how much the output changes when that head is off. Darker means it matters more. Click a square to switch that head off and watch what changes.
+      Each square is one part, labelled <span class="font-mono">layer:part</span>. The shading shows how much the next word's lead shrinks when that part is off. Click a square to switch that part off and see what changes.
     </p>
   </details>
 
@@ -135,26 +134,26 @@
           on:click={() => handleHeadClick(l, h)}
           on:mouseenter={() => handleMouseEnter(l, h)}
           on:mouseleave={handleMouseLeave}
-          class={`min-h-[38px] sm:min-h-[34px] py-0.5 rounded text-[11px] font-mono font-medium transition-all duration-100 flex flex-col items-center justify-center border cursor-pointer active:scale-90 active:ring-2 active:ring-amber-500 ${
+          class={`min-h-[38px] sm:min-h-[34px] py-0.5 rounded text-[11px] font-mono font-medium transition-all duration-100 flex flex-col items-center justify-center border cursor-pointer active:scale-90 active:ring-2 active:ring-ink ${
             isAblated
-              ? 'border-accent-rust text-white shadow-sm ring-1 ring-accent-rust ring-offset-1'
+              ? 'border-off-text text-white shadow-sm ring-1 ring-off ring-offset-1'
               : isSelected
               ? 'bg-ink border-ink text-white font-bold shadow-md ring-2 ring-ink ring-offset-1'
               : isLayerActive
               ? 'border-ink text-ink font-bold ring-1 ring-slate-300'
-              : `hover:bg-white border-hairline hover:border-hairline-bright text-ink-secondary hover:text-ink hover:shadow-xs${
-                  isSuggested ? ' ring-2 ring-amber-500 ring-offset-1' : ''
+              : `hover:bg-white border-hairline hover:border-hairline-bright text-ink hover:shadow-xs${
+                  isSuggested ? ' ring-2 ring-ink ring-offset-1' : ''
                 }`
           }`}
           style={isAblated
-            ? 'background: #b91c1c; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.22) 0 2px, transparent 2px 4px)'
+            ? 'background: #aa4b00; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.22) 0 2px, transparent 2px 4px)'
             : isSelected
             ? ''
             : `background: rgba(17,18,21,${impAlpha})`}
-          title={`Layer ${l}, Head ${h} · Channels [${h * 48}..${(h + 1) * 48 - 1}]${imp !== null ? ` · top word's lead ${imp >= 0 ? 'shrinks' : 'grows'} ${Math.abs(imp).toFixed(2)} logits when off` : ''} · click to switch off`}
+          title={`Part L${l}:H${h}${imp !== null ? `. Top word's lead ${imp >= 0 ? 'shrinks' : 'grows'} by ${Math.abs(imp).toFixed(2)} logits when off` : ''}. Click to switch it off.`}
         >
           <span>{l}:{h}</span>
-          <span class={`text-[8px] leading-none ${isAblated || isSelected ? 'opacity-85' : 'text-ink-muted'}`}>
+          <span class={`text-[8px] leading-none ${isAblated || isSelected ? '' : 'text-ink'}`}>
             {imp !== null ? `Δ${Math.abs(imp) >= 10 ? imp.toFixed(0) : imp.toFixed(1)}` : `${h * 48}d`}
           </span>
         </button>
@@ -164,7 +163,7 @@
 
   <!-- Δ definition: the number only means something once you know what was measured -->
   <div class="mt-2 pt-2 border-t border-hairline text-[10px] font-mono text-slate-800 font-medium leading-snug">
-    Δ = how much the top word's lead over the next word shrinks when that head is off (logits). Darker = bigger shrink
+    Shading shows how much the top word's lead over the runner-up shrinks when that part is off (in logits).
     {#if scanLabel}
       <span class="block mt-0.5 text-ink-muted">{scanLabel}</span>
     {/if}

@@ -72,7 +72,7 @@
   }
 
   @keyframes stream-pulse {
-    0% { transform: translateX(14px); opacity: 0; }
+    0% { transform: translateX(108px); opacity: 0; } /* starts after the WORKING MEMORY label */
     12% { opacity: 0.95; }
     82% { opacity: 0.95; }
     100% { transform: translateX(368px); opacity: 0; }
