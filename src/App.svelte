@@ -604,9 +604,9 @@
       offset += part.byteLength;
     }
 
-    // Content-Length is the compressed size when the body is encoded, so only
-    // enforce the completeness check on identity-encoded responses.
-    if (!res.headers.get('content-encoding') && received < expectedBytes) {
+    // res.body chunks are already content-decoded, so `received` counts real
+    // file bytes even when the response is gzip-encoded.
+    if (received < expectedBytes) {
       throw new Error('Download incomplete, reload to retry');
     }
 

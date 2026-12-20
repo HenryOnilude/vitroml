@@ -40,10 +40,46 @@ bytes, `tokenizer.bin` = 433,869 bytes.
    re-downloaded — the app loads normally instead of crashing on a corrupt
    checkpoint.
 
-## C. Content-encoded response (skip-path)
+## C. Gzip-encoded responses
 
-When the server sends a `Content-Encoding` header (e.g. gzip via a CDN),
-`Content-Length` is the compressed size, so the completeness check is skipped
-by design. Verify by temporarily commenting out the `content-encoding`
-condition and observing a false "Download incomplete" failure against a
-compressing server; restore afterwards.
+The completeness check runs on every download, including encoded ones:
+`res.body` yields content-decoded bytes, so `received` counts the real file
+size even when `Content-Length` is the compressed size. To exercise this, the
+test server must send `Content-Encoding: gzip` — plain `python3 -m http.server`
+cannot. Use this snippet instead (run from `/tmp/vitro-serve`):
+
+```python
+python3 - <<'PY'
+import http.server
+class H(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if self.path.endswith('stories15M.bin'):
+            self.send_header('Content-Encoding', 'gzip')
+        super().end_headers()
+    def log_message(self, *a): pass
+http.server.test(HandlerClass=H, port=8080)
+PY
+```
+
+### (a) Full file, gzip-encoded — expect a normal load
+
+```
+gzip -c public/models/stories15M.bin > /tmp/vitro-serve/models/stories15M.bin
+cp public/models/tokenizer.bin /tmp/vitro-serve/models/
+```
+
+Clear `vitroml-models-v1`, open `http://localhost:8080`. Expected: the browser
+decodes the body, `received` reaches 60,816,028, and the app loads normally —
+the progress percentage may hit 100% early since `Content-Length` is the
+smaller compressed size; that is cosmetic only.
+
+### (b) Validly gzip-encoded partial file — expect failure
+
+```
+head -c 40000000 public/models/stories15M.bin > /tmp/part.bin
+gzip -c /tmp/part.bin > /tmp/vitro-serve/models/stories15M.bin
+```
+
+Expected: the browser decodes only 40,000,000 bytes,
+`Download incomplete, reload to retry` is thrown, and nothing is written to
+`vitroml-models-v1` for `models/stories15M.bin`.

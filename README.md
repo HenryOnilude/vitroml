@@ -140,7 +140,7 @@ This top-token distribution reflects the TinyStories training objective, in whic
 
 ## 6. Supported Interventions
 
-Interventions are implemented as modular `HookFn` callbacks registered against designated hook points. **Only zero ablation is exposed in the interface** (via a clean-run vs. ablated-run comparison); mean ablation, activation patching, and steering are engine-level functions — they are not wired to any UI control and were not used in the sweep below. All four are verified against an independent NumPy reference implementation (see `verification/README.md`).
+Interventions are implemented as modular `HookFn` callbacks registered against designated hook points. **Only zero ablation is exposed in the interface** (via a clean-run vs. ablated-run comparison); mean ablation, activation patching, and steering are engine-level functions — they are not wired to any UI control and were not used in the sweep below. Verification is against an independent NumPy reference implementation (see `verification/README.md`): zero ablation is verified in full; for mean ablation and steering only the application of a supplied vector is verified — how a real mean or steering vector is produced is not verified; activation patching is verified only for single-position attachment, and sequence-wide patching differs in 30 of 60 measured cases.
 
 - **Zero-Ablation (`zeroAblateHead`)**: Zeros the output slice corresponding to a targeted attention head at `layer.L.attn.head_out` (dimensions $[h \cdot d_{head}, (h+1) \cdot d_{head})$) before the linear projection $W_O$.
 - **Mean-Ablation (`meanAblateHead`)**: Replaces a head's output slice with a precomputed mean vector or baseline scalar to avoid sending out-of-distribution zero vectors into downstream layers.
