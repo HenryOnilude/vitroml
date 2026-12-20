@@ -8,7 +8,7 @@
 <img width="1283" height="803" alt="Screenshot 2026-10-29 at 23 38 37" src="https://github.com/user-attachments/assets/73061ed7-1a8b-4a06-9529-6b37cc4af031" />
 
 
-An interactive, in-browser visualizer and mechanistic interpretability environment written in TypeScript and Svelte. The tool executes autoregressive transformer inference locally on `Float32Array` buffers, allowing users to step through individual layers, inspect intermediate activation tensors, and apply mid-run interventions (such as attention head ablation, activation patching, and steering vectors) without a server-side runtime.
+An interactive, in-browser visualizer and mechanistic interpretability environment written in TypeScript and Svelte. The tool executes autoregressive transformer inference locally on `Float32Array` buffers, allowing users to step through individual layers, inspect intermediate activation tensors, and run zero-ablation experiments that compare a clean forward pass against an ablated one — without a server-side runtime. The engine additionally implements mean ablation, activation patching, and steering vectors as library functions (`src/engine/interventions.ts`), but only zero ablation is wired into the interface.
 
 ---
 
@@ -16,12 +16,12 @@ An interactive, in-browser visualizer and mechanistic interpretability environme
 
 Existing educational and interpretability tools typically fall into two categories:
 
-1. **Client-side, read-only visualizers** (e.g., *Transformer Explainer*, *LLM Visualization* by Brendan Bycroft): These run directly in the browser to visualize static activations and attention weights, but do not support dynamic state mutation during the forward pass.
+1. **Client-side visualizers** (e.g., *Transformer Explainer*, *LLM Visualization* by Brendan Bycroft): These run in the browser and let you inspect activations and attention weights, but offer no ablation or patching controls.
 2. **Intervention libraries** (e.g., *TransformerLens*, *Neuronpedia*, *Baukit*): These enable causal interventions (activation patching, head ablation, steering), but require Python runtimes, PyTorch environments, or remote API/inference servers.
 
-This tool implements both stepped execution and mutable mid-run intervention directly in the browser using a hand-written TypeScript tensor engine. All computation, weight parsing, and state modifications occur client-side in memory.
+This tool implements stepped execution and comparative ablation experiments (clean run vs. ablated run) directly in the browser using a hand-written TypeScript tensor engine. All computation, weight parsing, and state modifications occur client-side in memory.
 
-> **Key finding:** Ablating all 36 attention heads across 10 prompts shows that layer 5, head 4 is the most consistently influential head in the model, it is the single most impactful head in 8 of 20 non-BOS samples, with a mean logit shift of ΔL2 285 versus 190 for the next-ranked head. Meanwhile the heads that send the most attention to the first token, the "attention sink" pattern — are the least impactful of all: removing them barely changes the output. See [Section 7](#7-ablation-sweep-which-heads-matter-and-when) for the methodology, full data, and limitations.
+> **Key finding:** Ablating all 36 attention heads across 10 prompts shows that layer 5, head 4 is the most consistently influential head in this checkpoint: it is the single most impactful head in 8 of 20 non-start-token samples, with a mean logit shift of ΔL2 285 versus 190 for the next-ranked head. The two heads that send the most attention to the first token (L5:H1, L4:H2) are the least impactful overall, consistent with the "attention sink" pattern — though the third-highest (L0:H0) ranks 14th of 36, so sink-like attention alone does not determine impact. See [Section 7](#7-ablation-sweep-which-heads-matter-and-when) for the methodology, full data, and limitations.
 
 ---
 
@@ -52,12 +52,16 @@ src/
         ├── ArchitecturePipeline.svelte # Stage-by-stage journey map with the traveling token
         ├── ResidualStreamView.svelte   # SVG-based residual stream activation inspector
         ├── AttentionMap.svelte         # Per-head attention weight rows (Attention Field)
-        ├── InterventionPanel.svelte    # Ablation/steering bench wrapping HeadGrid and LogitWaterfall
+        ├── StoryStage.svelte           # Main experiment stage: stepped run + ablation comparison
+        ├── GuidedTour.svelte           # First-visit guided tour overlay
+        ├── MiniTransport.svelte        # Compact play/step controls embedded in the stage
+        ├── InterventionPanel.svelte    # Zero-ablation bench wrapping HeadGrid + inline logit comparison
         ├── HeadGrid.svelte             # 36-square attention head importance map (Circuit Map)
-        └── LogitWaterfall.svelte       # Baseline vs. intervened top-token comparison
+        └── LogitWaterfall.svelte       # (unused) earlier baseline vs. intervened comparison component
+    └── transport.ts                  # Playback speed ladder and shared transport state
 ```
 
-- **Engine (`src/engine/`)**: Has zero DOM or UI dependencies. Matrix operations write into pre-allocated scratch buffers following the memory layout of `llama2.c` (`run.c`). Ninety-three named hook points allow intermediate tensors to be read or replaced.
+- **Engine (`src/engine/`)**: Has zero DOM or UI dependencies. Matrix operations write into pre-allocated scratch buffers following the memory layout of `llama2.c` (`run.c`). Eighty-seven named hook points allow intermediate tensors to be read or replaced.
 - **Bridge (`src/bridge/`)**: Exposes observable state conforming to the Svelte store contract (`subscribe`, `get`, `set`) without importing Svelte packages. A controller manages generator execution and yields control to the browser event loop using a `requestAnimationFrame` trampoline.
 - **UI (`src/ui/`)**: Built in Svelte 4. Renders reactive components for tokenization, stepping state, interactive residual stream activations (via SVG), and side-by-side logit perturbation tables.
 
@@ -136,7 +140,7 @@ This top-token distribution reflects the TinyStories training objective, in whic
 
 ## 6. Supported Interventions
 
-Interventions are implemented as modular `HookFn` callbacks registered against designated hook points:
+Interventions are implemented as modular `HookFn` callbacks registered against designated hook points. **Only zero ablation is exposed in the interface** (via a clean-run vs. ablated-run comparison); mean ablation, activation patching, and steering are engine-level functions — they are not wired to any UI control and were not used in the sweep below. All four are verified against an independent NumPy reference implementation (see `verification/README.md`).
 
 - **Zero-Ablation (`zeroAblateHead`)**: Zeros the output slice corresponding to a targeted attention head at `layer.L.attn.head_out` (dimensions $[h \cdot d_{head}, (h+1) \cdot d_{head})$) before the linear projection $W_O$.
 - **Mean-Ablation (`meanAblateHead`)**: Replaces a head's output slice with a precomputed mean vector or baseline scalar to avoid sending out-of-distribution zero vectors into downstream layers.
@@ -147,30 +151,32 @@ Interventions are implemented as modular `HookFn` callbacks registered against d
 
 ## 7. Ablation Sweep: Which Heads Matter, and When
 
-All 36 heads were zero-ablated across 10 story-style prompts at 3 positions each (BOS, mid-prompt, final prompt token), 30 conditions, 1,080 forward passes. Impact is measured as $\|\Delta\text{logits}\|_2$ between the baseline and ablated output at that position. Raw data: `scripts/ablation_sweep_results.json` (reproduce with `npx tsx scripts/ablation_sweep.ts`).
+All 36 heads were zero-ablated across 10 story-style prompts at 3 positions each (BOS, mid-prompt, final prompt token): 30 samples, 1,080 ablated runs (plus 30 baseline passes). Impact is measured as $\|\Delta\text{logits}\|_2$ between the baseline and ablated output at that position. Raw data: `scripts/ablation_sweep_results.json` (reproduce with `npx tsx scripts/ablation_sweep.ts`; per-sample values and winners in `scripts/per_sample_impacts.json`).
 
-Top 12 heads by mean impact:
+Top 12 heads by mean impact. All attention shares below are computed on the 20 non-BOS samples only — the 10 BOS-position samples trivially put weight 1.0 on position 0 and would inflate the averages:
 
-| Head | Mean $\Delta$ (all) | Mean $\Delta$ (non-BOS) | In top 5 (non-BOS) | Attn → BOS | Attn → prev | Attn → self |
+| Head | Mean $\Delta$ (all) | Mean $\Delta$ (non-BOS) | In top 5 (non-BOS) | Attn → start | Attn → prev | Attn → self |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **L5:H4** | **288.3** | **285.4** | **75%** | 0.57 | 0.13 | 0.45 |
-| L0:H5 | 137.0 | 190.1 | 50% | 0.54 | 0.12 | 0.53 |
-| L0:H3 | 122.7 | 162.0 | 35% | 0.42 | **0.51** | 0.45 |
-| L0:H2 | 118.1 | 163.5 | 40% | 0.49 | 0.24 | 0.45 |
-| L0:H4 | 117.1 | 156.4 | 35% | 0.45 | 0.37 | 0.51 |
-| L1:H5 | 109.0 | 139.5 | 30% | 0.42 | 0.22 | 0.46 |
-| L3:H1 | 105.4 | 125.0 | 35% | 0.70 | 0.09 | 0.41 |
-| L4:H0 | 104.5 | 106.9 | 15% | 0.53 | 0.11 | 0.41 |
-| L5:H3 | 86.3 | 119.5 | 20% | 0.38 | 0.33 | 0.53 |
-| L0:H1 | 83.3 | 108.1 | 15% | 0.67 | 0.13 | 0.40 |
+| **L5:H4** | **288.3** | **285.4** | **75%** | 0.36 | 0.13 | 0.17 |
+| L0:H5 | 137.0 | 190.1 | 50% | 0.30 | 0.12 | 0.30 |
+| L0:H3 | 122.7 | 162.0 | 35% | 0.13 | **0.51** | 0.18 |
+| L0:H2 | 118.1 | 163.5 | 40% | 0.23 | 0.24 | 0.17 |
+| L0:H4 | 117.1 | 156.4 | 35% | 0.18 | 0.37 | 0.26 |
+| L1:H5 | 109.0 | 139.5 | 30% | 0.13 | 0.22 | 0.19 |
+| L3:H1 | 105.4 | 125.0 | 35% | 0.55 | 0.09 | 0.12 |
+| L4:H0 | 104.5 | 106.9 | 15% | 0.30 | 0.11 | 0.12 |
+| L5:H3 | 86.3 | 119.5 | 20% | 0.08 | 0.33 | 0.30 |
+| L3:H3 | 85.4 | 111.9 | 30% | 0.23 | 0.24 | 0.09 |
+| L0:H1 | 83.3 | 108.1 | 15% | 0.50 | 0.13 | 0.10 |
+| L1:H4 | 83.0 | 115.1 | 15% | 0.13 | 0.32 | 0.14 |
 
-Bottom 3 (least impactful): **L5:H1** (21.8, attn→BOS 0.84), **L2:H3** (27.0), **L4:H2** (29.5, attn→BOS 0.87).
+Bottom 3 by non-BOS mean impact: **L5:H1** (27.2, attn→start 0.76), **L2:H3** (39.6), **L4:H2** (42.6, attn→start 0.80).
 
 ### Findings
 
-**1. L5:H4 is a consistently high-impact head, the original result was real, not an outlier.** It is the top-impact head in all 10 BOS conditions and in 8 of 20 non-BOS conditions and ranks in the top 5 in 75% of non-BOS samples. Its mean non-BOS impact (285.4) is ~1.5× the second-ranked head (L0:H5, 190.1). However, the original single-point comparison overstated the gap: vs. L0:H0 the sweep shows ~2.7×, not ~25×, because impact varies substantially by context ($\sigma \approx 133$).
+**1. L5:H4 is a consistently high-impact head; the original result was real, not an outlier.** It is the top-impact head in all 10 BOS conditions and in 8 of 20 non-BOS samples, and ranks in the top 5 in 75% of non-BOS samples. Its mean non-BOS impact (285.4) is ~1.5× the second-ranked head (L0:H5, 190.1). However, the original single-point comparison overstated the gap: vs. L0:H0 the sweep shows ~2.7×, not ~25×, because impact varies substantially by context ($\sigma \approx 133$). *Head indices are specific to this checkpoint; nothing here should be read as "head (5,4) matters" in other models.*
 
-**2. Heads that dump attention on BOS are the least impactful consistent with "attention sink" heads.** The three heads with the highest BOS attention share (L4:H2 0.87, L5:H1 0.84, L0:H0 0.80) occupy the bottom of the impact table. This matches the attention-sink literature: heads that route attention to the start token are effectively holding a "no-op" register, so removing them changes little. **L5:H4 is the instructive exception** — it also weights BOS heavily (0.57) but is the *most* impactful head, and unlike the sink heads it puts 0.45 of its mass on the current position. Same surface attention pattern, different function: the sink heads treat BOS as a place to park probability mass; L5:H4 treats it as an anchor that carries real signal into the output projection.
+**2. High start-token attention is associated with low impact, but is not sufficient for it.** On the 20 non-BOS samples, the two heads with the highest start-token attention share — L4:H2 (0.80) and L5:H1 (0.76) — rank 34th and 36th of 36 by mean impact. The third-highest, L0:H0 (0.70), ranks 14th, and other high-sink heads are spread through the middle (L4:H3 0.55 → 27th, L4:H1 0.56 → 32nd, L3:H1 0.55 → 7th). So "attention sink" describes a tendency, not a rule. **L5:H4 is still the instructive exception** — it puts 0.36 on the start token, the most sink-like attention pattern of any high-impact head, yet tops the impact table. *Hypothesis: the sink heads treat the start token as a place to park probability mass, while L5:H4's start-token attention carries real signal into the output projection. What distinguishes it functionally (e.g., what it writes via its value/output vectors) is unresolved.*
 
 **3. L0:H3 and L2:H0 behave like "previous-token heads."** They place 0.51 and 0.56 of their mean attention on the immediately preceding token, the largest such fractions in the model and carry real weight (non-BOS means 162.0 and 102.0). This resembles the previous-token component described in the induction-heads literature (the first half of the "previous token → copy" circuit), though we have not demonstrated the copying half here.
 
@@ -187,7 +193,8 @@ Bottom 3 (least impactful): **L5:H1** (21.8, attn→BOS 0.84), **L2:H3** (27.0),
 
 - **Small Model Scale (15.2M Parameters)**: Unlike larger models (e.g., Llama-2 7B/70B), small models exhibit heavy polysemanticity. Attention heads frequently multiplex multiple syntactic and associative functions, making clean mechanistic isolation of isolated circuits challenging.
 - **Dataset Specialization**: `stories15M` was trained exclusively on the synthetic TinyStories dataset. Its representations capture simple narrative English syntax and basic vocabulary, but do not generalize to open-domain knowledge, complex reasoning, or multi-turn dialogue.
-- **Synchronous Computation**: While the controller yields to the browser's render loop via `requestAnimationFrame` between layer steps, the tensor operations within each step execute synchronously on the main JavaScript thread. For `stories15M` (matrix sizes up to $288 \times 768$), latency remains under 3ms per step; however, running larger models smoothly will require migrating heavy matmuls to Web Workers or WebGPU.
+- **Synchronous Computation**: While the controller yields to the browser's render loop via `requestAnimationFrame` between layer steps, the tensor operations within each step execute synchronously on the main JavaScript thread. Measured in Node 22 on an Apple M1 Pro: ~1.0 ms per yielded phase step (median, 13 steps per token; p95 1.3 ms) and ~25 ms for a whole token's forward pass (median 24.5 ms over 192 calls, positions 0–63). Running larger models smoothly will require migrating heavy matmuls to Web Workers or WebGPU.
+- **No learning evaluation**: This tool is designed for teaching; it has not yet been tested with learners, and no learning-outcome claims are made.
 
 ---
 
