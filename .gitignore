@@ -5,3 +5,4 @@ dist
 test-results
 playwright-report
 public/models/stories15M.bin
+verification/__pycache__/
