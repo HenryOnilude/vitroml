@@ -98,10 +98,15 @@ argmax compared over the full vocabulary), Vitest run of
 - **Where means/vectors come from.** Mean-ablation means and steering vectors
   are supplied to the engine; only their application is verified, not that a
   particular mean or direction is the right choice.
-- **UI paths.** The tests drive `forward` + `HookRegistry` directly. The
-  browser's `compareHeadAblationAsync` and the precomputed scan pipeline use
-  the same primitives but are not separately verified here (the scan pipeline
-  is checked against live scans by `tests/precomputed-scans.test.ts`).
+- **UI paths.** `compareHeadAblationAsync` — the function the page calls when
+  a part is switched off — IS verified by
+  `tests/ui_comparison_reference.test.ts` (12 cases spread across 4 heads, 5
+  prompts, 3 positions): its returned top-5 logits and softmax probabilities
+  match `verification/fixtures/ui_comparison_reference.json` within 5e-5, and
+  `l2Diff`/`maxAbsDiff` match within 5e-3/5e-4 (32,000-entry aggregates). The
+  precomputed scan pipeline is checked against live scans by
+  `tests/precomputed-scans.test.ts`. `scanHeadImpacts` itself and the DOM
+  wiring (click handlers, rendering) are not separately verified.
 - **Sampling / generation.** Only logits are compared; temperature sampling
   and top-p are not covered.
 - **Full-vocabulary logits.** Cases compare top-10 + 64 sampled indices (plus
