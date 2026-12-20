@@ -34,10 +34,23 @@ jobs:
         run: |
           mkdir -p public/models
           if [ ! -f public/models/stories15M.bin ]; then
-            curl -L https://huggingface.co/karpathy/tinyllamas/resolve/main/stories15M.bin -o public/models/stories15M.bin
+            curl -fL https://huggingface.co/karpathy/tinyllamas/resolve/main/stories15M.bin -o public/models/stories15M.bin
           fi
           if [ ! -f public/models/tokenizer.bin ]; then
-            curl -L https://raw.githubusercontent.com/karpathy/llama2.c/master/tokenizer.bin -o public/models/tokenizer.bin
+            curl -fL https://raw.githubusercontent.com/karpathy/llama2.c/master/tokenizer.bin -o public/models/tokenizer.bin
+          fi
+
+      - name: Verify downloaded sizes
+        run: |
+          model_size=$(stat -c%s public/models/stories15M.bin)
+          tok_size=$(stat -c%s public/models/tokenizer.bin)
+          if [ "$model_size" -ne 60816028 ]; then
+            echo "stories15M.bin is $model_size bytes, expected 60816028" >&2
+            exit 1
+          fi
+          if [ "$tok_size" -ne 433869 ]; then
+            echo "tokenizer.bin is $tok_size bytes, expected 433869" >&2
+            exit 1
           fi
 
       - name: Build
