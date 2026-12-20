@@ -570,8 +570,13 @@
         const cache = await caches.open(MODEL_CACHE);
         const hit = await cache.match(url);
         if (hit) {
-          loadingProgress = `${label} loaded from local cache`;
-          return await hit.arrayBuffer();
+          const cached = await hit.arrayBuffer();
+          if (cached.byteLength < expectedBytes) {
+            await cache.delete(url);
+          } else {
+            loadingProgress = `${label} loaded from local cache`;
+            return cached;
+          }
         }
       } catch { /* Cache API unavailable; fall through to network */ }
     }
@@ -599,6 +604,12 @@
       offset += part.byteLength;
     }
 
+    // Content-Length is the compressed size when the body is encoded, so only
+    // enforce the completeness check on identity-encoded responses.
+    if (!res.headers.get('content-encoding') && received < expectedBytes) {
+      throw new Error('Download incomplete, reload to retry');
+    }
+
     if ('caches' in window) {
       try {
         const cache = await caches.open(MODEL_CACHE);
@@ -612,10 +623,10 @@
     try {
       const baseUrl = import.meta.env.BASE_URL || '/';
       loadingProgress = 'Loading tokenizer...';
-      const tokBuf = await fetchBinary(`${baseUrl}models/tokenizer.bin`, 430_000, 'tokenizer', '');
+      const tokBuf = await fetchBinary(`${baseUrl}models/tokenizer.bin`, 433_869, 'tokenizer', '');
       tokenizer = parseTokenizer(tokBuf, 32000);
 
-      const modelBuf = await fetchBinary(`${baseUrl}models/stories15M.bin`, 61_000_000, 'stories15M.bin', ' · 58 MB, first visit only');
+      const modelBuf = await fetchBinary(`${baseUrl}models/stories15M.bin`, 60_816_028, 'stories15M.bin', ' · 58 MB, first visit only');
 
       loadingProgress = 'Mapping zero-copy tensors...';
       const parsed = parseCheckpoint(modelBuf);
