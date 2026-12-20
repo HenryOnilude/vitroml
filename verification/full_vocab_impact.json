@@ -1,0 +1,832 @@
+{
+  "generator": "verification/full_vocab_impact.py",
+  "metric": "L2 norm over all 32000 logits, zero ablation at all positions 0..pos",
+  "rows": [
+    {
+      "prompt": "Once upon a time",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 2,
+      "head": "L5:H4",
+      "reference_l2": 575.1885060899818,
+      "engine_l2": 575.1893886333679,
+      "abs_diff": 0.000882543386069301,
+      "rel_diff": 1.5343526906262938e-06
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 2,
+      "head": "L0:H5",
+      "reference_l2": 174.7616647821478,
+      "engine_l2": 174.7617626067999,
+      "abs_diff": 9.782465210150804e-05,
+      "rel_diff": 5.597600450025544e-07
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 2,
+      "head": "L4:H2",
+      "reference_l2": 15.551209520790945,
+      "engine_l2": 15.551152812591203,
+      "abs_diff": 5.6708199741350995e-05,
+      "rel_diff": 3.6465592245634953e-06
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 4,
+      "head": "L5:H4",
+      "reference_l2": 317.81525526080407,
+      "engine_l2": 317.81481045618085,
+      "abs_diff": 0.0004448046232141678,
+      "rel_diff": 1.3995717272449009e-06
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 4,
+      "head": "L0:H5",
+      "reference_l2": 77.3982926624757,
+      "engine_l2": 77.39942153700686,
+      "abs_diff": 0.0011288745311617276,
+      "rel_diff": 1.4585051267107735e-05
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 4,
+      "head": "L4:H2",
+      "reference_l2": 7.553114990557057,
+      "engine_l2": 7.553320096822599,
+      "abs_diff": 0.00020510626554237632,
+      "rel_diff": 2.7154451673331957e-05
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 3,
+      "head": "L5:H4",
+      "reference_l2": 115.67129627999108,
+      "engine_l2": 115.67072219632772,
+      "abs_diff": 0.0005740836633663093,
+      "rel_diff": 4.963085320690902e-06
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 3,
+      "head": "L0:H5",
+      "reference_l2": 302.63871004489977,
+      "engine_l2": 302.63884949191447,
+      "abs_diff": 0.0001394470147033644,
+      "rel_diff": 4.607703701539811e-07
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 3,
+      "head": "L4:H2",
+      "reference_l2": 13.080236026511606,
+      "engine_l2": 13.079417360066161,
+      "abs_diff": 0.0008186664454452597,
+      "rel_diff": 6.259196590398568e-05
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 6,
+      "head": "L5:H4",
+      "reference_l2": 117.5472854355173,
+      "engine_l2": 117.54835208273224,
+      "abs_diff": 0.0010666472149409856,
+      "rel_diff": 9.074114575338868e-06
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 6,
+      "head": "L0:H5",
+      "reference_l2": 454.4114627497758,
+      "engine_l2": 454.4079432744102,
+      "abs_diff": 0.0035194753656355715,
+      "rel_diff": 7.745188916097387e-06
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 6,
+      "head": "L4:H2",
+      "reference_l2": 22.869311649104358,
+      "engine_l2": 22.870829951447117,
+      "abs_diff": 0.0015183023427596254,
+      "rel_diff": 6.638597488516402e-05
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 3,
+      "head": "L5:H4",
+      "reference_l2": 192.52628196357347,
+      "engine_l2": 192.5247342202143,
+      "abs_diff": 0.0015477433591684076,
+      "rel_diff": 8.039192290991881e-06
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 3,
+      "head": "L0:H5",
+      "reference_l2": 95.0485877543744,
+      "engine_l2": 95.04767551974832,
+      "abs_diff": 0.0009122346260710401,
+      "rel_diff": 9.597653189125099e-06
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 3,
+      "head": "L4:H2",
+      "reference_l2": 42.22266176214205,
+      "engine_l2": 42.22139492202256,
+      "abs_diff": 0.001266840119491519,
+      "rel_diff": 3.0004696003796378e-05
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 6,
+      "head": "L5:H4",
+      "reference_l2": 296.1488499903011,
+      "engine_l2": 296.1488244255645,
+      "abs_diff": 2.556473657477909e-05,
+      "rel_diff": 8.632395088640528e-08
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 6,
+      "head": "L0:H5",
+      "reference_l2": 193.35541470000777,
+      "engine_l2": 193.35599541745935,
+      "abs_diff": 0.0005807174515837232,
+      "rel_diff": 3.0033589097144e-06
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 6,
+      "head": "L4:H2",
+      "reference_l2": 119.30814247308635,
+      "engine_l2": 119.3089667890137,
+      "abs_diff": 0.0008243159273462197,
+      "rel_diff": 6.909086127649921e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 4,
+      "head": "L5:H4",
+      "reference_l2": 411.6500175607,
+      "engine_l2": 411.6490095624857,
+      "abs_diff": 0.0010079982143338384,
+      "rel_diff": 2.4486836866319017e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 4,
+      "head": "L0:H5",
+      "reference_l2": 233.5573417334462,
+      "engine_l2": 233.55828983685646,
+      "abs_diff": 0.000948103410252088,
+      "rel_diff": 4.059386677794013e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 4,
+      "head": "L4:H2",
+      "reference_l2": 89.71613550877568,
+      "engine_l2": 89.71661233231447,
+      "abs_diff": 0.0004768235387899722,
+      "rel_diff": 5.314774225132307e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 7,
+      "head": "L5:H4",
+      "reference_l2": 81.8255676431094,
+      "engine_l2": 81.82497537566825,
+      "abs_diff": 0.0005922674411493745,
+      "rel_diff": 7.238223273886779e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 7,
+      "head": "L0:H5",
+      "reference_l2": 119.51506651148682,
+      "engine_l2": 119.51397030342075,
+      "abs_diff": 0.0010962080660732454,
+      "rel_diff": 9.172216965850976e-06
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 7,
+      "head": "L4:H2",
+      "reference_l2": 103.97903688745679,
+      "engine_l2": 103.97857890233765,
+      "abs_diff": 0.00045798511914085793,
+      "rel_diff": 4.404610295463093e-06
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 5,
+      "head": "L5:H4",
+      "reference_l2": 517.4335459927039,
+      "engine_l2": 517.4352811105654,
+      "abs_diff": 0.0017351178614717355,
+      "rel_diff": 3.353304122880203e-06
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 5,
+      "head": "L0:H5",
+      "reference_l2": 72.05248242458015,
+      "engine_l2": 72.05249174160396,
+      "abs_diff": 9.317023810240244e-06,
+      "rel_diff": 1.293088356146396e-07
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 5,
+      "head": "L4:H2",
+      "reference_l2": 29.36495614585358,
+      "engine_l2": 29.366875626997402,
+      "abs_diff": 0.0019194811438225656,
+      "rel_diff": 6.536211642677979e-05
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 9,
+      "head": "L5:H4",
+      "reference_l2": 522.019603616898,
+      "engine_l2": 522.0187179707001,
+      "abs_diff": 0.0008856461979576125,
+      "rel_diff": 1.6965793897208914e-06
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 9,
+      "head": "L0:H5",
+      "reference_l2": 116.1617739538757,
+      "engine_l2": 116.1622688770568,
+      "abs_diff": 0.00049492318110822,
+      "rel_diff": 4.260619096825959e-06
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 9,
+      "head": "L4:H2",
+      "reference_l2": 62.576885790742004,
+      "engine_l2": 62.57609514239182,
+      "abs_diff": 0.0007906483501827211,
+      "rel_diff": 1.2634990220843947e-05
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 3,
+      "head": "L5:H4",
+      "reference_l2": 351.9421792393352,
+      "engine_l2": 351.94092152608334,
+      "abs_diff": 0.0012577132518458711,
+      "rel_diff": 3.5736487998956904e-06
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 3,
+      "head": "L0:H5",
+      "reference_l2": 158.62791246159978,
+      "engine_l2": 158.62806827046577,
+      "abs_diff": 0.000155808865997642,
+      "rel_diff": 9.822275950053369e-07
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 3,
+      "head": "L4:H2",
+      "reference_l2": 48.05732348078423,
+      "engine_l2": 48.05641907248676,
+      "abs_diff": 0.0009044082974654089,
+      "rel_diff": 1.8819718882949402e-05
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 6,
+      "head": "L5:H4",
+      "reference_l2": 130.37841921154325,
+      "engine_l2": 130.37909722066905,
+      "abs_diff": 0.0006780091258065113,
+      "rel_diff": 5.2002900791602215e-06
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 6,
+      "head": "L0:H5",
+      "reference_l2": 178.77809573257835,
+      "engine_l2": 178.77969221060795,
+      "abs_diff": 0.0015964780295973924,
+      "rel_diff": 8.929862278298882e-06
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 6,
+      "head": "L4:H2",
+      "reference_l2": 32.31470416122645,
+      "engine_l2": 32.315522957999264,
+      "abs_diff": 0.0008187967728119361,
+      "rel_diff": 2.53375683839662e-05
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 3,
+      "head": "L5:H4",
+      "reference_l2": 162.87383104218677,
+      "engine_l2": 162.87383622608513,
+      "abs_diff": 5.183898366567519e-06,
+      "rel_diff": 3.182769244393403e-08
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 3,
+      "head": "L0:H5",
+      "reference_l2": 171.16461095602412,
+      "engine_l2": 171.16425965648486,
+      "abs_diff": 0.00035129953926116286,
+      "rel_diff": 2.0524117591265688e-06
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 3,
+      "head": "L4:H2",
+      "reference_l2": 19.28530442958692,
+      "engine_l2": 19.285256551941067,
+      "abs_diff": 4.787764585145737e-05,
+      "rel_diff": 2.4826035226707146e-06
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 6,
+      "head": "L5:H4",
+      "reference_l2": 257.0476206588883,
+      "engine_l2": 257.0473198845595,
+      "abs_diff": 0.00030077432882080757,
+      "rel_diff": 1.170112681804603e-06
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 6,
+      "head": "L0:H5",
+      "reference_l2": 128.38273876667841,
+      "engine_l2": 128.38266255047625,
+      "abs_diff": 7.62162021601398e-05,
+      "rel_diff": 5.936642896012058e-07
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 6,
+      "head": "L4:H2",
+      "reference_l2": 43.77997349005633,
+      "engine_l2": 43.781018195604666,
+      "abs_diff": 0.0010447055483382428,
+      "rel_diff": 2.386206605955831e-05
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 5,
+      "head": "L5:H4",
+      "reference_l2": 244.469110048036,
+      "engine_l2": 244.4703499380168,
+      "abs_diff": 0.0012398899808090391,
+      "rel_diff": 5.071739706362763e-06
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 5,
+      "head": "L0:H5",
+      "reference_l2": 171.882961461066,
+      "engine_l2": 171.88483878800213,
+      "abs_diff": 0.0018773269361247458,
+      "rel_diff": 1.0922004228890644e-05
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 5,
+      "head": "L4:H2",
+      "reference_l2": 13.19257521814666,
+      "engine_l2": 13.192719743244307,
+      "abs_diff": 0.0001445250976477297,
+      "rel_diff": 1.0954913047534245e-05
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 10,
+      "head": "L5:H4",
+      "reference_l2": 94.16280386643099,
+      "engine_l2": 94.16222170403226,
+      "abs_diff": 0.0005821623987287694,
+      "rel_diff": 6.182547397390473e-06
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 10,
+      "head": "L0:H5",
+      "reference_l2": 147.02971969244388,
+      "engine_l2": 147.03037020852074,
+      "abs_diff": 0.0006505160768597307,
+      "rel_diff": 4.424365360280048e-06
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 10,
+      "head": "L4:H2",
+      "reference_l2": 12.408453223402242,
+      "engine_l2": 12.409445879666114,
+      "abs_diff": 0.000992656263871794,
+      "rel_diff": 7.999198944880705e-05
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 3,
+      "head": "L5:H4",
+      "reference_l2": 440.1479649022437,
+      "engine_l2": 440.148394531614,
+      "abs_diff": 0.00042962937027368753,
+      "rel_diff": 9.761011868074167e-07
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 3,
+      "head": "L0:H5",
+      "reference_l2": 338.2019055373819,
+      "engine_l2": 338.20146673403127,
+      "abs_diff": 0.0004388033506188549,
+      "rel_diff": 1.297461406233164e-06
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 3,
+      "head": "L4:H2",
+      "reference_l2": 44.36622063089493,
+      "engine_l2": 44.3669606263721,
+      "abs_diff": 0.0007399954771685202,
+      "rel_diff": 1.667897612821061e-05
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 5,
+      "head": "L5:H4",
+      "reference_l2": 554.5258306827948,
+      "engine_l2": 554.5257133094937,
+      "abs_diff": 0.00011737330112282507,
+      "rel_diff": 2.116643075436906e-07
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 5,
+      "head": "L0:H5",
+      "reference_l2": 149.2778499765114,
+      "engine_l2": 149.27775190842524,
+      "abs_diff": 9.806808614598594e-05,
+      "rel_diff": 6.569504490270327e-07
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 5,
+      "head": "L4:H2",
+      "reference_l2": 35.0181968747258,
+      "engine_l2": 35.01835586127728,
+      "abs_diff": 0.0001589865514759481,
+      "rel_diff": 4.540091833716066e-06
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 0,
+      "head": "L5:H4",
+      "reference_l2": 294.2245768299966,
+      "engine_l2": 294.2243724941225,
+      "abs_diff": 0.00020433587405932485,
+      "rel_diff": 6.944899646728168e-07
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 0,
+      "head": "L0:H5",
+      "reference_l2": 30.882900314401173,
+      "engine_l2": 30.88309003911946,
+      "abs_diff": 0.00018972471828604398,
+      "rel_diff": 6.143320439946929e-06
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 0,
+      "head": "L4:H2",
+      "reference_l2": 3.256306319941349,
+      "engine_l2": 3.2563109854132892,
+      "abs_diff": 4.665471940334953e-06,
+      "rel_diff": 1.4327476586953854e-06
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 5,
+      "head": "L5:H4",
+      "reference_l2": 207.66020845236594,
+      "engine_l2": 207.66058935712587,
+      "abs_diff": 0.00038090475993612927,
+      "rel_diff": 1.8342660064450911e-06
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 5,
+      "head": "L0:H5",
+      "reference_l2": 192.13485337150334,
+      "engine_l2": 192.1368446272496,
+      "abs_diff": 0.001991255746247589,
+      "rel_diff": 1.0363737106803623e-05
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 5,
+      "head": "L4:H2",
+      "reference_l2": 62.1218724326001,
+      "engine_l2": 62.12122413623002,
+      "abs_diff": 0.0006482963700804589,
+      "rel_diff": 1.0435988329186238e-05
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 9,
+      "head": "L5:H4",
+      "reference_l2": 116.53152069083959,
+      "engine_l2": 116.53208184597169,
+      "abs_diff": 0.0005611551321038633,
+      "rel_diff": 4.815456166359234e-06
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 9,
+      "head": "L0:H5",
+      "reference_l2": 327.552490583335,
+      "engine_l2": 327.55319298870455,
+      "abs_diff": 0.0007024053695658949,
+      "rel_diff": 2.1444009235779816e-06
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 9,
+      "head": "L4:H2",
+      "reference_l2": 35.526377990927514,
+      "engine_l2": 35.525809217469224,
+      "abs_diff": 0.0005687734582906501,
+      "rel_diff": 1.601014785641998e-05
+    }
+  ],
+  "summary": {
+    "L5:H4": {
+      "reference_nonBos_mean": 285.3782849314122,
+      "sweep_meanL2NonBos": 285.3782670788729
+    },
+    "L0:H5": {
+      "reference_nonBos_mean": 190.0966967928096,
+      "sweep_meanL2NonBos": 190.09689082746226
+    },
+    "L4:H2": {
+      "reference_nonBos_mean": 42.61463463436858,
+      "sweep_meanL2NonBos": 42.614798808914784
+    }
+  },
+  "max_rel_diff": 7.999198944880705e-05,
+  "max_abs_diff": 0.0035194753656355715
+}
