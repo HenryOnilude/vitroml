@@ -553,5 +553,127 @@
       "attnSelf": 0.38222929478312534,
       "maxAttn": 0.8418994983037312
     }
+  ],
+  "nonBosSampleWinners": [
+    {
+      "prompt": "Once upon a time",
+      "pos": 2,
+      "winner": "L5:H4",
+      "winnerL2": 575.1893886333679
+    },
+    {
+      "prompt": "Once upon a time",
+      "pos": 4,
+      "winner": "L5:H4",
+      "winnerL2": 317.81481045618085
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 3,
+      "winner": "L0:H5",
+      "winnerL2": 302.63884949191447
+    },
+    {
+      "prompt": "The little girl saw a bird",
+      "pos": 6,
+      "winner": "L0:H5",
+      "winnerL2": 454.4079432744102
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 3,
+      "winner": "L1:H5",
+      "winnerL2": 222.78167422237365
+    },
+    {
+      "prompt": "A cat sat on the mat",
+      "pos": 6,
+      "winner": "L0:H3",
+      "winnerL2": 331.56440097829585
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 4,
+      "winner": "L5:H4",
+      "winnerL2": 411.6490095624857
+    },
+    {
+      "prompt": "Ben found a shiny red ball",
+      "pos": 7,
+      "winner": "L4:H5",
+      "winnerL2": 240.20207461875202
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 5,
+      "winner": "L5:H4",
+      "winnerL2": 517.4352811105654
+    },
+    {
+      "prompt": "Mia and her dog went to the park",
+      "pos": 9,
+      "winner": "L5:H4",
+      "winnerL2": 522.0187179707001
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 3,
+      "winner": "L5:H4",
+      "winnerL2": 351.94092152608334
+    },
+    {
+      "prompt": "The sun was very hot today",
+      "pos": 6,
+      "winner": "L1:H4",
+      "winnerL2": 227.28159129026065
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 3,
+      "winner": "L0:H3",
+      "winnerL2": 430.14119616827304
+    },
+    {
+      "prompt": "Tommy lost his toy car",
+      "pos": 6,
+      "winner": "L0:H4",
+      "winnerL2": 296.5738593966543
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 5,
+      "winner": "L1:H5",
+      "winnerL2": 343.9829266566273
+    },
+    {
+      "prompt": "One day a dragon flew over the hill",
+      "pos": 10,
+      "winner": "L5:H3",
+      "winnerL2": 261.5833177711544
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 3,
+      "winner": "L5:H4",
+      "winnerL2": 440.148394531614
+    },
+    {
+      "prompt": "Anna liked to draw pictures",
+      "pos": 5,
+      "winner": "L5:H4",
+      "winnerL2": 554.5257133094937
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 5,
+      "winner": "L3:H3",
+      "winnerL2": 209.65071991707612
+    },
+    {
+      "prompt": "The boy ate all of his lunch",
+      "pos": 9,
+      "winner": "L0:H5",
+      "winnerL2": 327.55319298870455
+    }
   ]
 }
