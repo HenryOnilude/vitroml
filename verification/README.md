@@ -18,6 +18,10 @@ compiled at `-O3`. `reference_llama2.py` was checked against it directly: all 8
 stored positions of the "Once upon a time" generation, comparing the reference's
 argmax and top-10 logits (`verification/anchor_check.py`).
 
+llama2.c version used for the golden fixture: **not recorded** — no local clone
+of karpathy/llama2.c could be found (checked Spotlight, ~/Developer, ~/Desktop,
+~/Downloads, shell history; the fixture predates this repository's history).
+
 Result (run 2026-12-20, `/opt/homebrew/bin/python3 verification/anchor_check.py`):
 **0 argmax mismatches, max |Δlogit| = 1.527e-05** —
 within the 5e-5 bound the engine test uses. So both the engine and the NumPy
