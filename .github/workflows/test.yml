@@ -1,0 +1,67 @@
+name: Test
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Ensure model checkpoint exists
+        run: |
+          mkdir -p public/models
+          if [ ! -f public/models/stories15M.bin ]; then
+            curl -fL https://huggingface.co/karpathy/tinyllamas/resolve/main/stories15M.bin -o public/models/stories15M.bin
+          fi
+          if [ ! -f public/models/tokenizer.bin ]; then
+            curl -fL https://raw.githubusercontent.com/karpathy/llama2.c/master/tokenizer.bin -o public/models/tokenizer.bin
+          fi
+
+      - name: Verify downloaded sizes
+        run: |
+          model_size=$(stat -c%s public/models/stories15M.bin)
+          tok_size=$(stat -c%s public/models/tokenizer.bin)
+          if [ "$model_size" -ne 60816028 ]; then
+            echo "stories15M.bin is $model_size bytes, expected 60816028" >&2
+            exit 1
+          fi
+          if [ "$tok_size" -ne 433869 ]; then
+            echo "tokenizer.bin is $tok_size bytes, expected 433869" >&2
+            exit 1
+          fi
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 14
