@@ -1,0 +1,133 @@
+{
+ "generator": "verification/generate_sweep_tokens.ts",
+ "prompts": [
+  {
+   "prompt": "Once upon a time",
+   "tokens": [
+    1,
+    9038,
+    2501,
+    263,
+    931
+   ]
+  },
+  {
+   "prompt": "The little girl saw a bird",
+   "tokens": [
+    1,
+    450,
+    2217,
+    7826,
+    4446,
+    263,
+    11199
+   ]
+  },
+  {
+   "prompt": "A cat sat on the mat",
+   "tokens": [
+    1,
+    319,
+    6635,
+    3290,
+    373,
+    278,
+    1775
+   ]
+  },
+  {
+   "prompt": "Ben found a shiny red ball",
+   "tokens": [
+    1,
+    4111,
+    1476,
+    263,
+    528,
+    4901,
+    2654,
+    8287
+   ]
+  },
+  {
+   "prompt": "Mia and her dog went to the park",
+   "tokens": [
+    1,
+    341,
+    423,
+    322,
+    902,
+    11203,
+    3512,
+    304,
+    278,
+    14089
+   ]
+  },
+  {
+   "prompt": "The sun was very hot today",
+   "tokens": [
+    1,
+    450,
+    6575,
+    471,
+    1407,
+    7375,
+    9826
+   ]
+  },
+  {
+   "prompt": "Tommy lost his toy car",
+   "tokens": [
+    1,
+    27036,
+    5714,
+    670,
+    304,
+    29891,
+    1559
+   ]
+  },
+  {
+   "prompt": "One day a dragon flew over the hill",
+   "tokens": [
+    1,
+    3118,
+    2462,
+    263,
+    8338,
+    265,
+    9115,
+    29893,
+    975,
+    278,
+    17306
+   ]
+  },
+  {
+   "prompt": "Anna liked to draw pictures",
+   "tokens": [
+    1,
+    11230,
+    23289,
+    304,
+    4216,
+    14956
+   ]
+  },
+  {
+   "prompt": "The boy ate all of his lunch",
+   "tokens": [
+    1,
+    450,
+    8023,
+    263,
+    371,
+    599,
+    310,
+    670,
+    301,
+    3322
+   ]
+  }
+ ]
+}
