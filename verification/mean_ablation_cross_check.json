@@ -1,0 +1,36 @@
+{
+ "generator": "verification/cross_check_mean_ablation.py",
+ "runtime_seconds": 3.4,
+ "with_bos": {
+  "values": 1080,
+  "max_abs_diff": 0.004504720954901842,
+  "max_rel_diff": 0.0009683106462595026,
+  "worst_abs_at": {
+   "sample": {
+    "prompt": "Once upon a time",
+    "pos": 0,
+    "tokenPiece": "\n<s>\n",
+    "isNonBos": false
+   },
+   "head": "L1:H1",
+   "ref": 8.417311668395996,
+   "engine": 8.421816389350898
+  }
+ },
+ "no_bos": {
+  "values": 1080,
+  "max_abs_diff": 0.004645973912908552,
+  "max_rel_diff": 0.0008073904997067346,
+  "worst_abs_at": {
+   "sample": {
+    "prompt": "Once upon a time",
+    "pos": 0,
+    "tokenPiece": "\n<s>\n",
+    "isNonBos": false
+   },
+   "head": "L3:H2",
+   "ref": 5.749662399291992,
+   "engine": 5.754308373204901
+  }
+ }
+}
