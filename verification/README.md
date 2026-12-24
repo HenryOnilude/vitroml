@@ -62,8 +62,10 @@ whole pass, matching what the UI's "compare clean vs ablated run" does.
 - **Activation patching** — replaces `layer.L.attn.resid` at **one position**
   with the same position's activation captured from a different prompt's clean
   run (target prompt i, source prompt (i+1) mod 5). On the engine side this is
-  done by running clean to `pos-1` and attaching `patchActivation` for that
-  single step. See "What is not verified" below for the sequence-wide case.
+  tested two ways: running clean to `pos-1` and attaching `patchActivation`
+  for that single step, and attaching it up front with the optional
+  `position` argument so it fires only at `pos` during a whole-sequence run.
+  See "What is not verified" below for the no-position form.
 - **Steering** — a contrastive vector built from two clean runs:
   `v = resid(⌜The little girl was very happy⌟, final token) −
   resid(⌜The little girl was very sad⌟, final token)`, captured at the same
@@ -88,17 +90,22 @@ argmax compared over the full vocabulary), Vitest run of
 | mean ablation | 60 | 2.19e-5 | 0 |
 | steering | 60 | 1.91e-5 | 0 |
 | patching (single-step) | 60 | 2.19e-5 | 0 |
+| patching (positional, whole-run) | 60 | 2.19e-5 | 0 |
 
 ## What is NOT verified
 
-- **Sequence-wide `patchActivation`.** The engine's `patchActivation` hook
-  fires at every position a forward pass covers. Attached before a full
-  sequence run it therefore patches positions `0..pos`, which is a different
-  operation from single-position patching. Measured: 30/60 fixture cases
-  diverge under sequence-wide attachment, max |Δlogit| = 11.48. This is a
-  semantic property of where the hook is attached, not a numerical bug — the
-  engine and reference agree exactly when both patch only the target step —
-  but callers must attach the hook mid-run to patch a single position.
+- **No-position `patchActivation` still patches sequence-wide.** Without the
+  optional `position` argument the hook fires at every position a forward pass
+  covers, so attached before a full sequence run it patches positions
+  `0..pos` — a different operation from single-position patching. Measured:
+  30/60 fixture cases diverge under sequence-wide attachment, max |Δlogit| =
+  11.48. That behaviour is unchanged and is not verified against the reference
+  beyond documenting the difference. The positional form — `patchActivation(…,
+  position)` attached before a whole-sequence run — IS verified: all 60
+  fixture cases, including the 30 that diverge under the no-position form,
+  match the reference within 5e-5 (measured max |Δlogit| 2.19e-5, suite
+  `positional patchActivation`), and a position the run never reaches leaves
+  the logits bitwise unchanged.
 - **Where means/vectors come from.** Mean-ablation means and steering vectors
   are supplied to the engine; only their application is verified, not that a
   particular mean or direction is the right choice.
