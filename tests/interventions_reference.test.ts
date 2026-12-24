@@ -240,3 +240,36 @@ describe('independent NumPy reference: activation patching', () => {
     expect(diverged).toBeGreaterThan(0);
   });
 });
+
+describe('positional patchActivation: attached before a whole-sequence run', () => {
+  // Same 60 cases, but the hook is attached up front with the position option,
+  // so it patches only at c.pos and passes through everywhere else. Unlike the
+  // no-position form documented above, this must match the reference in every
+  // case — including the ones that diverge under sequence-wide attachment.
+  it.each(fixture.activation_patching)(
+    'layer $layer $hook target #$target_prompt_idx <- source #$source_prompt_idx at pos $pos',
+    (c) => {
+      const hooks = new HookRegistry();
+      patchActivation(hooks, c.layer, c.hook, Tensor.fromArray(c.source_vec), c.pos);
+      const logits = runToPos(fixture.prompts[c.target_prompt_idx].tokens, c.pos, hooks);
+      const r = checkLogits(logits, c);
+      track('patching_positional', r.maxDelta);
+      expect(r.argmax).toBe(c.argmax);
+      expect(r.maxDelta).toBeLessThan(TOLERANCE);
+    }
+  );
+
+  it('a position that is never reached changes nothing', () => {
+    const c = fixture.activation_patching[0];
+    const tokens = fixture.prompts[c.target_prompt_idx].tokens;
+    const patchedHooks = new HookRegistry();
+    // pos beyond the end of the run: the hook never fires.
+    patchActivation(patchedHooks, c.layer, c.hook, Tensor.fromArray(c.source_vec), 999);
+    const patched = runToPos(tokens, c.pos, patchedHooks);
+    const clean = runToPos(tokens, c.pos, new HookRegistry());
+    const vocab = config.vocabSize;
+    for (let i = 0; i < vocab; i++) {
+      expect(patched.data[patched.offset + i]).toBe(clean.data[clean.offset + i]);
+    }
+  });
+});
