@@ -1,0 +1,36 @@
+{
+ "cases": 60,
+ "comparisonsPerMetric": 120,
+ "tolerances": {
+  "l2": 0.001,
+  "kl": 0.001,
+  "topWordSigned": 0.001,
+  "topWordAbs": 0.001,
+  "marginSigned": 0.001,
+  "marginAbs": 0.001,
+  "tailShare": 0.001
+ },
+ "relativeToleranceFor": [
+  "l2"
+ ],
+ "maxDiff": {
+  "l2": 9.231421141910816e-05,
+  "kl": 7.403196021993352e-06,
+  "topWordSigned": 1.3025147233003409e-05,
+  "topWordAbs": 1.3025147233003409e-05,
+  "marginSigned": 2.09808349609375e-05,
+  "marginAbs": 2.09808349609375e-05,
+  "tailShare": 1.928956545806104e-06
+ },
+ "worstAt": {
+  "l2": "meanWithBos L1:H3 prompt0",
+  "kl": "zero L0:H3 prompt2",
+  "topWordSigned": "zero L0:H3 prompt8",
+  "topWordAbs": "zero L0:H3 prompt8",
+  "marginSigned": "zero L0:H3 prompt8",
+  "marginAbs": "zero L0:H3 prompt8",
+  "tailShare": "meanWithBos L1:H3 prompt0"
+ },
+ "pass": true,
+ "seconds": 0.9
+}
