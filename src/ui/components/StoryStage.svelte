@@ -527,6 +527,9 @@
           </span>
         </button>
       {/if}
+      <p class="mt-2 text-[11px] font-sans text-ink-secondary leading-snug max-w-md">
+        Switching a part off re-runs the story from the first word with that part off. The step-by-step chapters below always show the normal model.
+      </p>
     </div>
   </div>
 
