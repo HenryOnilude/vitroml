@@ -73,13 +73,38 @@ describe('AttentionMap component', () => {
     expect(getAllByText('"Once"').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('dims non-highlighted rows when a head is highlighted', () => {
+  it('dims non-highlighted rows when a head in the displayed layer is highlighted', () => {
     const { container } = render(AttentionMap, {
-      props: { stepState: makeStepState(), highlightedHead: 1 },
+      props: { stepState: makeStepState(), highlightedHead: { layer: 0, head: 1 } },
     });
     const headRows = container.querySelectorAll('.space-y-1 > div');
     expect(headRows[0].className).toContain('opacity-30');
     expect(headRows[1].className).not.toContain('opacity-30');
+  });
+
+  it('shows no highlight or switched-off marker when the part is in another layer', () => {
+    // The step state displays layer 0. L5:H4 being switched off or hovered in
+    // Act 2 must not mark any row here: layer 1..5 parts are not in this view.
+    const { container, queryByText } = render(AttentionMap, {
+      props: {
+        stepState: makeStepState(),
+        highlightedHead: { layer: 5, head: 1 },
+        severedHead: { layer: 5, head: 1 },
+      },
+    });
+    const headRows = container.querySelectorAll('.space-y-1 > div');
+    expect(headRows[0].className).not.toContain('opacity-30');
+    expect(headRows[1].className).not.toContain('opacity-30');
+    expect(queryByText(/✕/)).toBeNull();
+  });
+
+  it('marks the row only when both the displayed layer and the head match', () => {
+    const { getByText, container } = render(AttentionMap, {
+      props: { stepState: makeStepState(), severedHead: { layer: 0, head: 1 } },
+    });
+    getByText(/H1\s*✕/);
+    const other = container.querySelector('.space-y-1 > div span');
+    expect(other?.textContent ?? '').not.toContain('✕');
   });
 });
 
