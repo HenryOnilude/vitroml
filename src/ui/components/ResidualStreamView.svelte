@@ -32,6 +32,7 @@
     key: string;
     label: string;
     top: TokenPrediction[];
+    contributor: { layer: number; head: number } | null;
   }
 
   const CHART_WIDTH = 900;
@@ -115,10 +116,33 @@
           lastRunToken = runKey;
         }
         const key = `${stepState.position}:${stepState.layer}-${stepState.phase}`;
+        // Which part contributed most at this step, measured on the gap between
+        // the top candidate and the runner-up. Only heads are clickable targets;
+        // FFN or rescale-led steps get none.
+        let contributor: { layer: number; head: number } | null = null;
+        if (stepState.writes && logitLensPredictions.length >= 2) {
+          try {
+            const attrs = attributeStepWrites(
+              stepState.writes,
+              stepState.residual,
+              logitLensPredictions[0].tokenId,
+              logitLensPredictions[1].tokenId,
+              weights,
+              config.dim
+            );
+            const leader = [...attrs].sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect))[0];
+            if (leader && leader.kind === 'head') {
+              contributor = { layer: leader.layer, head: leader.head };
+            }
+          } catch {
+            contributor = null;
+          }
+        }
         const entry: LensEntry = {
           key,
           label: `L${stepState.layer}${stepState.phase === 'post-attention' ? '·Attn' : '·FFN'}`,
           top: logitLensPredictions,
+          contributor,
         };
         if (!lensHistory.some((e) => e.key === key)) {
           lensHistory = [...lensHistory, entry];
@@ -435,24 +459,23 @@
           {@const isLatest = i === lensHistory.length - 1}
           {@const top = entry.top[0]}
           {@const pct = top?.prob !== undefined ? Math.round(top.prob * 100) : null}
-          {@const layerNum = parseInt(entry.label.replace(/^L(\d+).*/, '$1'), 10)}
-          {@const displayLabel = Number.isFinite(layerNum) ? `L${layerNum}` : entry.label}
-          {@const mappedHead = layerNum === 0 ? 1 : layerNum === 5 ? 3 : null}
+          {@const displayLabel = entry.label.replace('·Attn', ' looks back').replace('·FFN', ' memory')}
+          {@const target = entry.contributor}
 
           <div class="flex items-center gap-1.5 shrink-0">
             <div
               role="button"
               tabindex="0"
-              on:click={() => mappedHead !== null && dispatch('selectHead', { layer: layerNum, head: mappedHead })}
-              on:mouseenter={() => mappedHead !== null && dispatch('headFocus', { layer: layerNum, head: mappedHead })}
+              on:click={() => target !== null && dispatch('selectHead', { layer: target.layer, head: target.head })}
+              on:mouseenter={() => target !== null && dispatch('headFocus', { layer: target.layer, head: target.head })}
               on:mouseleave={() => dispatch('headFocus', null)}
               on:keydown={(e) => {
-                if ((e.key === 'Enter' || e.key === ' ') && mappedHead !== null) {
-                  dispatch('selectHead', { layer: layerNum, head: mappedHead });
+                if ((e.key === 'Enter' || e.key === ' ') && target !== null) {
+                  dispatch('selectHead', { layer: target.layer, head: target.head });
                 }
               }}
-              class="flex flex-col items-center px-2 py-1 rounded border transition-all duration-200 {isLatest ? 'border-guess-line bg-guess-tint shadow-sm ring-1 ring-guess-line/40' : 'border-slate-200 bg-slate-50'} {mappedHead !== null ? 'cursor-pointer hover:border-ink hover:shadow-xs active:scale-95' : ''}"
-              title={mappedHead !== null ? `Click to see where part L${layerNum}:H${mappedHead} looks. Best guess here: "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)` : `${entry.label}: best guess "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)`}
+              class="flex flex-col items-center px-2 py-1 rounded border transition-all duration-200 {isLatest ? 'border-guess-line bg-guess-tint shadow-sm ring-1 ring-guess-line/40' : 'border-slate-200 bg-slate-50'} {target !== null ? 'cursor-pointer hover:border-ink hover:shadow-xs active:scale-95' : ''}"
+              title={target !== null ? `Click to see where part L${target.layer}:H${target.head} looks — it contributed most at this step. Best guess here: "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)` : `${displayLabel}: best guess "${top?.tokenPiece.trim() ?? ''}" (${pct ?? '?'}%)`}
             >
               <span class="text-[8px] font-bold uppercase tracking-wider {isLatest ? 'text-guess-text font-extrabold' : 'text-ink-muted'}">{displayLabel}</span>
               <span class="text-xs font-bold font-sans whitespace-nowrap text-ink">{top?.tokenPiece ? `"${top.tokenPiece.trim()}"` : '·'}</span>
