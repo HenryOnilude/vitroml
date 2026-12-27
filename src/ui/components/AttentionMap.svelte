@@ -3,8 +3,8 @@
 
   export let stepState: StepState | null = null;
   export let positionLabels: { text: string; id: number }[] = [];
-  export let highlightedHead: number | null = null;
-  export let severedHead: number | null = null;
+  export let highlightedHead: { layer: number; head: number } | null = null;
+  export let severedHead: { layer: number; head: number } | null = null;
   export let focusMode: 'attention' | 'memory' | 'prediction' | null = null;
 
   interface AttnSnapshot {
@@ -149,11 +149,12 @@
   {:else}
     <div class="space-y-1">
       {#each lastAttn.rows as row, h}
-        {@const isHighlighted = highlightedHead === h}
-        {@const isSevered = severedHead === h}
+        {@const highlightInLayer = highlightedHead !== null && highlightedHead.layer === lastAttn.layer}
+        {@const isHighlighted = highlightInLayer && highlightedHead.head === h}
+        {@const isSevered = severedHead !== null && severedHead.layer === lastAttn.layer && severedHead.head === h}
         {@const focus = argmax(row)}
-        <div class={`flex items-center gap-2 transition-opacity ${highlightedHead !== null && !isHighlighted ? 'opacity-30' : ''}`}>
-          <span class={`text-[9px] font-mono font-bold w-6 shrink-0 ${isSevered ? 'text-off-text' : isHighlighted ? 'text-look-text' : 'text-ink-muted'}`} title={isSevered ? `Part H${h} is switched off in Act 2` : undefined}>
+        <div class={`flex items-center gap-2 transition-opacity ${highlightInLayer && !isHighlighted ? 'opacity-30' : ''}`}>
+          <span class={`text-[9px] font-mono font-bold w-6 shrink-0 ${isSevered ? 'text-off-text' : isHighlighted ? 'text-look-text' : 'text-ink-muted'}`} title={isSevered && severedHead ? `Part L${severedHead.layer}:H${severedHead.head} is switched off in Act 2` : undefined}>
             H{h}{isSevered ? ' ✕' : ''}
           </span>
           <div class="flex-1 flex gap-[2px]">
