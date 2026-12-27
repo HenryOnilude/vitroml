@@ -841,8 +841,6 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
             <ResidualStreamView
               stepState={$stateStore?.currentStep ?? null}
-              highlightedHead={brushedHead}
-              severedHead={act2Open ? activeSeveredHead : null}
               {focusMode}
               {config}
               {weights}

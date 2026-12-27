@@ -12,8 +12,6 @@
   }>();
 
   export let stepState: StepState | null = null;
-  export let highlightedHead: number | null = null;
-  export let severedHead: number | null = null;
   export let config: ModelConfig | null = null;
   export let weights: ModelWeights | null = null;
   export let tokenizer: Tokenizer | null = null;
@@ -22,7 +20,6 @@
 
   interface BarData {
     index: number;
-    headIndex: number;
     value: number;
     height: number;
     y: number;
@@ -177,10 +174,8 @@
       const h = Math.max(1.5, normalizedHeight);
       const isPositive = v >= 0;
       const y = isPositive ? ZERO_Y - h : ZERO_Y;
-      const headIndex = Math.floor(i / 48);
       return {
         index: i,
-        headIndex,
         value: v,
         height: h,
         y,
@@ -191,7 +186,6 @@
   } else {
     bars = Array.from({ length: 288 }).map((_, i) => ({
       index: i,
-      headIndex: Math.floor(i / 48),
       value: 0,
       height: 1.5,
       y: ZERO_Y - 0.75,
@@ -324,16 +318,18 @@
       <span class="w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-700 text-[10px] flex items-center justify-center font-bold">?</span>
       <span>What's this?</span>
     </summary>
-    <svg viewBox="0 0 320 48" class="w-full max-w-sm h-auto mt-1.5" aria-hidden="true">
-      {#each Array(6) as _, i}
-        <rect x={4 + i * 52} y="6" width="48" height="16" rx="3" fill={i % 2 ? '#e2e8f0' : '#cbd5e1'} stroke="#94a3b8" stroke-width="0.5" />
-        <text x={28 + i * 52} y="17.5" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="700" fill="#334155">H{i}</text>
-        <text x={28 + i * 52} y="32" text-anchor="middle" font-size="6.5" font-family="monospace" fill="#64748b">48 numbers</text>
+    <svg viewBox="0 0 320 52" class="w-full max-w-sm h-auto mt-1.5" aria-hidden="true">
+      <rect x="4" y="14" width="30" height="22" rx="3" fill="#334155" />
+      <text x="19" y="28" text-anchor="middle" font-size="7" font-family="monospace" font-weight="700" fill="white">part</text>
+      <rect x="120" y="10" width="196" height="30" rx="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.5" />
+      {#each Array(12) as _, i}
+        <line x1={34} y1="25" x2={126 + i * 16} y2={14 + (i % 3) * 10} stroke="#94a3b8" stroke-width="0.7" opacity="0.8" />
       {/each}
-      <text x="4" y="45" font-size="7" font-family="monospace" fill="#64748b">288 numbers, in six groups of 48, one group per part</text>
+      <text x="218" y="28" text-anchor="middle" font-size="7" font-family="monospace" font-weight="700" fill="#334155">288 shared numbers</text>
+      <text x="4" y="49" font-size="7" font-family="monospace" fill="#64748b">every part adds to all 288 — nothing is reserved for one part</text>
     </svg>
     <p class="font-sans font-medium text-slate-900 leading-relaxed mt-1.5 pl-1">
-      Every layer reads these 288 numbers and writes changes back into them. The shaded bands split them into six groups of 48, one for each part. They are the same six parts as the rows on the right and the squares in Act 2.
+      Every layer reads these 288 numbers and writes changes back into them. They are shared by the whole model: each part's write is mixed across all 288 by the output projection, so no group of numbers belongs to any one part.
     </p>
   </details>
 
@@ -345,65 +341,6 @@
       class="w-full h-[110px] overflow-visible"
       preserveAspectRatio="none"
     >
-      <!-- Head Region Background Bands (6 Heads × 48 dims) -->
-      {#each Array(6) as _, hIdx}
-        {@const xStart = (hIdx * 48 / 288) * CHART_WIDTH}
-        {@const xWidth = (48 / 288) * CHART_WIDTH}
-        {@const isHeadHighlighted = highlightedHead === hIdx}
-        {@const isHeadSevered = severedHead === hIdx}
-
-        {#if isHeadSevered}
-          <rect
-            x={xStart}
-            y={0}
-            width={xWidth}
-            height={CHART_HEIGHT}
-            fill="#D55E00"
-            opacity="0.08"
-          />
-          <line
-            x1={xStart}
-            y1={1}
-            x2={xStart + xWidth}
-            y2={1}
-            stroke="#D55E00"
-            stroke-width="2"
-          />
-        {:else if hIdx % 2 === 1}
-          <rect
-            x={xStart}
-            y={0}
-            width={xWidth}
-            height={CHART_HEIGHT}
-            fill="#000000"
-            opacity="0.015"
-          />
-        {/if}
-
-        {#if hIdx > 0}
-          <line
-            x1={xStart}
-            y1={0}
-            x2={xStart}
-            y2={CHART_HEIGHT}
-            stroke="#e2e8f0"
-            stroke-width="1"
-            stroke-dasharray="2,2"
-          />
-        {/if}
-
-        {#if isHeadHighlighted}
-          <rect
-            x={xStart}
-            y={0}
-            width={xWidth}
-            height={CHART_HEIGHT}
-            fill="#09090b"
-            opacity="0.08"
-          />
-        {/if}
-      {/each}
-
       <!-- Zero baseline -->
       <line
         x1="0"
@@ -433,7 +370,6 @@
       <!-- Bars: neutral ink ramp, sign shown by direction -->
       {#each bars as bar}
         {@const barWidth = CHART_WIDTH / bars.length}
-        {@const isHeadFocused = highlightedHead !== null && bar.headIndex === highlightedHead}
         <rect
           x={bar.index * barWidth}
           y={bar.y}
@@ -443,8 +379,6 @@
           opacity={
             hoveredBar && hoveredBar.index === bar.index
               ? 1.0
-              : highlightedHead !== null && !isHeadFocused
-              ? 0.18
               : hoveredBar && hoveredBar.index !== bar.index
               ? 0.35
               : 0.95
@@ -471,30 +405,13 @@
     <!-- Hover Tooltip -->
     {#if hoveredBar}
       <div class="absolute top-2 left-2 bg-white border border-slate-300 rounded px-2.5 py-0.5 text-xs font-mono shadow-sm flex items-center gap-2">
-        <span class="text-slate-800 font-bold">Channel [{hoveredBar.index}] · H{hoveredBar.headIndex}:</span>
+        <span class="text-slate-800 font-bold">Channel [{hoveredBar.index}]:</span>
         <span class="font-extrabold" style={`color: ${hoveredBar.color}`}>
           {hoveredBar.value.toFixed(4)}
         </span>
       </div>
     {/if}
 
-    <!-- Head Region Footer Labels with High Contrast -->
-    <div class="flex justify-between items-center text-[10px] text-slate-600 font-mono font-bold mt-0.5 px-1">
-      {#each Array(6) as _, hIdx}
-        <span
-          class={`w-[16.6%] text-center transition-colors ${
-            highlightedHead === hIdx
-              ? 'text-ink font-black'
-              : severedHead === hIdx
-              ? 'text-off-text font-extrabold'
-              : ''
-          }`}
-          title={`Part H${hIdx}: numbers ${hIdx * 48} to ${hIdx * 48 + 47}${severedHead === hIdx ? ', switched off in Act 2' : ''}`}
-        >
-          H{hIdx}{severedHead === hIdx ? ' ✕' : ''}
-        </span>
-      {/each}
-    </div>
   </div>
 
   <!-- Hypothesis Evolution Tracker · Logit Lens -->
