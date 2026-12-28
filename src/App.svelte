@@ -46,8 +46,9 @@
   const MAX_GENERATED = 16;
   const EOS_ID = 2;
 
-  // Cross-view brushing state: hovered head index (0..5)
-  let brushedHead: number | null = null;
+  // Cross-view brushing state: hovered part as a { layer, head } pair — the
+  // head index alone means nothing without its layer.
+  let brushedHead: { layer: number; head: number } | null = null;
 
   // Active attention scores preserved across steps for Attention Rays
   let lastAttnScores: import('./engine/tensor').Tensor | null = null;
@@ -59,7 +60,7 @@
 
   $: activeHeadRays = (() => {
     if (!lastAttnScores || currentPos <= 0) return null;
-    const h = brushedHead ?? activeLensHead ?? activeSeveredHead ?? 0;
+    const h = (brushedHead ?? activeLensHead ?? activeSeveredHead)?.head ?? 0;
     const seqLen = lastAttnScores.shape[1];
     const weights: number[] = [];
     const off = lastAttnScores.offset + h * seqLen;
@@ -74,8 +75,8 @@
       activeLensHead = null;
       return;
     }
-    activeLensHead = event.detail.head;
-    brushedHead = event.detail.head;
+    activeLensHead = event.detail;
+    brushedHead = event.detail;
   }
 
   // Phase Focus: guide user attention to the active computation stage
@@ -116,13 +117,13 @@
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
   let interventionRef: InterventionPanel | null = null;
 
-  let activeSeveredHead: number | null = null;
-  let activeLensHead: number | null = null;
+  let activeSeveredHead: { layer: number; head: number } | null = null;
+  let activeLensHead: { layer: number; head: number } | null = null;
 
   function handleWhySelectHead(event: CustomEvent<{ layer: number; head: number }>) {
     const { layer, head } = event.detail;
     mobileAct = 2;
-    activeSeveredHead = head;
+    activeSeveredHead = { layer, head };
     userPickedHead = true;
     userPick = { layer, head };
     openAct2();
@@ -140,7 +141,7 @@
     }
     const pick = userPick ?? topImpact;
     if (step === 2 && pick) {
-      activeSeveredHead = pick.head;
+      activeSeveredHead = { layer: pick.layer, head: pick.head };
       userPickedHead = true;
       interventionRef?.selectHead(pick.layer, pick.head);
       showTryAnother = true;
@@ -337,7 +338,7 @@
     const k = `${autoPick.layer}:${autoPick.head}@${comparisonCacheKey(inputSequence, currentPos)}`;
     if (k !== lastAutoPickKey) {
       lastAutoPickKey = k;
-      activeSeveredHead = autoPick.head;
+      activeSeveredHead = { layer: autoPick.layer, head: autoPick.head };
       interventionRef.selectHead(autoPick.layer, autoPick.head);
     }
   }
@@ -677,7 +678,7 @@
   }
 
   function handleHeadHover(event: CustomEvent<{ layer: number; head: number | null }>) {
-    brushedHead = event.detail.head;
+    brushedHead = event.detail.head !== null ? { layer: event.detail.layer, head: event.detail.head } : null;
   }
 </script>
 
@@ -841,8 +842,6 @@
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
             <ResidualStreamView
               stepState={$stateStore?.currentStep ?? null}
-              highlightedHead={brushedHead}
-              severedHead={act2Open ? activeSeveredHead : null}
               {focusMode}
               {config}
               {weights}
@@ -921,7 +920,7 @@
               {highlightedTarget}
               on:headHover={handleHeadHover}
               on:headSelect={(e) => {
-                activeSeveredHead = e.detail.head;
+                activeSeveredHead = { layer: e.detail.layer, head: e.detail.head };
                 userPickedHead = true;
                 userPick = e.detail;
                 showTryAnother = false;
