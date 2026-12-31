@@ -1,5 +1,5 @@
 import { Tensor } from './tensor';
-import type { HookFn, HookRegistry } from './hooks';
+import type { HookContext, HookFn, HookRegistry } from './hooks';
 
 export interface InterventionRegistration {
   point: string;
@@ -94,9 +94,14 @@ export function meanAblateHead(
 /**
  * Creates a HookFn that replaces an activation tensor with one captured from a different run.
  * Accepts full hook point like "layer.2.attn.resid" or prefix "attn.resid" with layer passed to helper.
+ * When position is given, the hook patches only that position and passes the tensor
+ * through unchanged (returns undefined) at every other position, so it is safe to
+ * attach before a whole-sequence run. When position is omitted, the hook patches at
+ * every position the run covers — the original behaviour.
  */
-export function createPatchActivationHook(sourceTensor: Tensor): HookFn {
-  return () => {
+export function createPatchActivationHook(sourceTensor: Tensor, position?: number): HookFn {
+  return (_tensor: Tensor, ctx: HookContext) => {
+    if (position !== undefined && ctx.position !== position) return undefined;
     return sourceTensor.clone();
   };
 }
@@ -104,15 +109,17 @@ export function createPatchActivationHook(sourceTensor: Tensor): HookFn {
 /**
  * Helper to register patchActivation directly into a HookRegistry.
  * If point starts with "layer.", it is used directly; otherwise it is formatted as `layer.${layer}.${point}`.
+ * The optional position restricts the patch to that position only.
  */
 export function patchActivation(
   registry: HookRegistry,
   layer: number,
   point: string,
-  sourceTensor: Tensor
+  sourceTensor: Tensor,
+  position?: number
 ): InterventionRegistration {
   const fullPoint = point.startsWith('layer.') ? point : `layer.${layer}.${point}`;
-  const hook = createPatchActivationHook(sourceTensor);
+  const hook = createPatchActivationHook(sourceTensor, position);
   const unregister = registry.register(fullPoint, hook);
   return { point: fullPoint, hook, unregister };
 }
